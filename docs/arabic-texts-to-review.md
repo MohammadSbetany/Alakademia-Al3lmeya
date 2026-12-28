@@ -400,6 +400,14 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | العودة إلى طلاب المقرر | Link back to the students of the offering |  |
 | لا يوجد طلاب في هذا المقرر | No students in the offering (admin sees it too) |  |
 | العودة إلى محاضراتي | Link back to "my lectures" |  |
+| كشوف للطباعة | Button on the page of an offering, and title of the page with the sheets to print |  |
+| كشف الحضور | Choice and title of a sheet: names, and an empty box for each lecture of a month |  |
+| كشف التواقيع | Choice and title of a sheet: names, and an empty box for the signature |  |
+| الشهر | Label: month of the sheet |  |
+| طباعة | Button: print the sheets |  |
+| م | Head of the column with the number of the student, on a printed sheet |  |
+| التوقيع | Head of the column for the signature |  |
+| العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة. | Note below the sheet, for example for a student who joined later |  |
 
 ## Student
 

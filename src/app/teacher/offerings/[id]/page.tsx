@@ -77,6 +77,9 @@ export default async function TeacherOfferingPage({ params, searchParams }: Prop
           <ButtonLink href={`/teacher/offerings/${offering.id}/recitations`} variant="secondary">
             {messages.semesterRecitation.title}
           </ButtonLink>
+          <ButtonLink href={`/teacher/offerings/${offering.id}/sheet`} variant="secondary">
+            {messages.lectures.sheet.title}
+          </ButtonLink>
         </div>
         <OfferingExams area="teacher" offeringId={offering.id} exams={exams} href={(number) => href(lectures.page, number)} />
         <OfferingStudents offering={offering} counts={counts} grades={grades} lecturePage={lectures.page} examPage={exams.page} />

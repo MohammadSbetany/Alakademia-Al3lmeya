@@ -784,6 +784,12 @@ export const messages = {
     noLectures: 'لا توجد محاضرات',
     noNextLectures: 'لا توجد محاضرات قادمة',
     noPastLectures: 'لا توجد محاضرات سابقة',
+    // Sheets to print for one offering
+    sheet: {
+      title: 'كشوف للطباعة', attendance: 'كشف الحضور', signatures: 'كشف التواقيع', toOffering: 'العودة إلى المقرر',
+      month: 'الشهر', show: 'عرض', print: 'طباعة', number: 'م', name: 'الاسم', signature: 'التوقيع', date: 'التاريخ',
+      notListed: 'العلامة – تعني أن الطالب ليس في قائمة هذه المحاضرة.',
+    },
     // NEW TEXTS: not in the requirements, for the project owner to review
     notScheduled: 'المحاضرة ملغاة أو أُضيفت بالخطأ، فلا يمكن تعديلها',
     new: {

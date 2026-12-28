@@ -1,0 +1,117 @@
+import Link from 'next/link'
+import { Button } from '@/components/ui/Button'
+import { PrintButton } from '@/components/ui/PrintButton'
+import { Select } from '@/components/ui/Select'
+import { TextLink } from '@/components/ui/TextLink'
+import { formatClock, formatMonth, formatWeekday, messages } from '@/lib/i18n'
+import type { OfferingSheets as Sheets, Sheet } from '@/lib/lectures'
+
+const texts = messages.lectures.sheet
+const KINDS = ['attendance', 'signatures'] as const
+// Dark lines, because light ones are lost on paper
+const CELL = 'h-9 border border-ink px-1'
+
+function SheetTable({ kind, columns, students }: Sheet & Pick<Sheets, 'kind'>) {
+  const attendance = kind === 'attendance'
+  return (
+    <div className="overflow-x-auto print:overflow-visible">
+      <table className={`w-full table-fixed border-collapse ${attendance ? 'min-w-[44rem] print:min-w-0' : ''}`}>
+        <thead>
+          <tr>
+            <th scope="col" className={`${CELL} w-9`}>{texts.number}</th>
+            <th scope="col" className={`${CELL} text-start ${attendance ? 'w-44' : 'w-1/2'}`}>{texts.name}</th>
+            {columns.map(({ day, start }) => (
+              <th key={`${day} ${start}`} scope="col" className={`${CELL} px-0`}>
+                {Number(day.slice(-2))}
+                <span className="block text-xs font-normal">{formatWeekday(day)}</span>
+                {start && <span className="block text-xs font-normal">{formatClock(start)}</span>}
+              </th>
+            ))}
+            {!attendance && <th scope="col" className={`${CELL} text-start`}>{texts.signature}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {students.map(({ name, listed }, i) => (
+            <tr key={i}>
+              <td className={`${CELL} text-center`}>{i + 1}</td>
+              <th scope="row" className={`${CELL} py-1 text-start font-normal leading-snug wrap-anywhere`}>{name}</th>
+              {attendance ? listed.map((on, column) => <td key={column} className={`${CELL} text-center`}>{on ? '' : '–'}</td>) : <td className={CELL} />}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** The page of 8.10 and 9.9. `offering`: the address of the page of the offering. On paper one class starts on a new page */
+export function OfferingSheets({ sheets: data, offering }: { sheets: Sheets; offering: string }) {
+  const { kind, month, months, sheets } = data
+  const href = `${offering}/sheet`
+  const title = texts[kind] + (month ? `: ${formatMonth(month)}` : '')
+  const missing = sheets.some(({ students }) => students.some(({ listed }) => listed.includes(false)))
+  return (
+    <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
+      <div className="print:hidden">
+        <div className="-ms-3">
+          <TextLink href={offering}>{texts.toOffering}</TextLink>
+        </div>
+        <h1 className="text-2xl font-bold">{texts.title}</h1>
+        <p className="text-muted">
+          {data.subject} · {messages.academics.semester[data.semester]} · <bdi dir="ltr">{data.year}</bdi>
+        </p>
+      </div>
+      <nav aria-label={texts.title} className="print:hidden">
+        <ul className="grid grid-cols-2 gap-2 sm:max-w-md">
+          {KINDS.map((key) => (
+            <li key={key}>
+              <Link
+                href={`${href}?kind=${key}`}
+                aria-current={key === kind ? 'page' : undefined}
+                className={`flex h-full min-h-11 items-center justify-center rounded-lg border px-2 text-center font-bold ${
+                  key === kind ? 'border-primary bg-primary text-on-primary' : 'border-field-border bg-surface hover:bg-tint'
+                }`}
+              >
+                {texts[key]}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {month && (
+        // A new field for another month, because a <select> does not follow a new defaultValue
+        <form key={month} className="flex flex-wrap items-end gap-3 print:hidden">
+          <Select
+            label={texts.month}
+            name="month"
+            options={months.map((value) => ({ value, label: formatMonth(value) }))}
+            defaultValue={month}
+          />
+          <Button type="submit" variant="secondary">{texts.show}</Button>
+        </form>
+      )}
+      {sheets.length > 0 && (
+        <div>
+          <PrintButton>{texts.print}</PrintButton>
+        </div>
+      )}
+      {sheets.length === 0 && (
+        <p className="rounded-xl border border-line bg-surface p-5">
+          {kind === 'attendance' && !month ? messages.lectures.noLectures : messages.academics.new.noStudentsInOffering}
+        </p>
+      )}
+      {sheets.map((sheet, i) => (
+        <section key={i} className="flex flex-col gap-3 break-after-page last:break-after-auto print:block">
+          <h2 className="text-xl font-bold">{title}</h2>
+          <p className="print:mb-3">
+            <span className="font-bold">{data.subject}</span> · {sheet.className} · {messages.academics.semester[data.semester]} ·{' '}
+            <bdi dir="ltr">{data.year}</bdi>
+          </p>
+          {kind === 'signatures' && <p className="print:mb-3">{texts.date}: ……………………………</p>}
+          <SheetTable kind={kind} {...sheet} />
+        </section>
+      ))}
+      {missing && <p className="text-sm">{texts.notListed}</p>}
+    </main>
+  )
+}

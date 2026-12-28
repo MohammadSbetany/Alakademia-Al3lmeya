@@ -69,6 +69,9 @@ export default async function OfferingPage({ params, searchParams }: Props) {
           <ButtonLink href={`/admin/offerings/${id}/lectures/weekly`} variant="secondary">
             {messages.lectures.action.addWeekly}
           </ButtonLink>
+          <ButtonLink href={`/admin/offerings/${id}/sheet`} variant="secondary">
+            {messages.lectures.sheet.title}
+          </ButtonLink>
         </div>
         <section className="flex flex-col gap-3">
           <h2 className="text-xl font-bold">{texts.new.classes}</h2>
