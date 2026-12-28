@@ -6,6 +6,7 @@ import { WarningDialog } from '@/components/academics/WarningDialog'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave, type BulkResult } from '@/components/bulk-save/use-bulk-save'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -106,6 +107,7 @@ export function AttendanceForm({ lecture, rows }: Props) {
           options={[{ value: '', label: texts.new.allClasses }, ...classes.map((name) => ({ value: name, label: name }))]}
         />
       </div>
+      <FoundNews view={`${search.trim()}|${className}`} count={shown.length + others.filter(matches).length} />
       {listed.length === 0 ? (
         <p className="text-muted">{texts.noStudents}</p>
       ) : (

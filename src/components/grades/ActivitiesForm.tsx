@@ -4,6 +4,7 @@ import { useState, type KeyboardEvent } from 'react'
 import { post } from '@/components/bulk-save/post'
 import { SaveBar } from '@/components/bulk-save/SaveBar'
 import { useBulkSave, type BulkResult } from '@/components/bulk-save/use-bulk-save'
+import { FoundNews } from '@/components/ui/Announcer'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
@@ -180,6 +181,7 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
       {first !== percentage && (
         <p role="alert" className="font-bold text-danger">{fillText(texts.maxChanged, { max: percentage })}</p>
       )}
+      <FoundNews view={`${name.trim()}|${className}|${withoutOnly}`} count={shown.length} />
       {rows.length === 0 && <p className="text-muted">{messages.academics.new.noStudentsInOffering}</p>}
       {rows.length > 0 && shown.length === 0 && <p className="text-muted">{messages.academics.new.nothingFound}</p>}
       {shown.length > 0 && (

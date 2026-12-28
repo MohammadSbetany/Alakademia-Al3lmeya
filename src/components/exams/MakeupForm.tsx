@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { changeMakeupAction, giveMakeupsAction, withdrawMakeupAction } from '@/app/actions/makeups'
 import { useChange } from '@/components/academics/use-change'
 import { WarningDialog } from '@/components/academics/WarningDialog'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -41,6 +42,7 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
     back()
     setOpen(false)
   }
+  const found = students.filter((student) => student.name.includes(search.trim()))
   const nameOf = (id: string) => students.find((student) => student.id === id)?.name
 
   function submit(event: FormEvent) {
@@ -102,41 +104,40 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
             <p role="status" className="font-bold">
               {fillText(messages.academics.new.selected, { count: chosen.length })}
             </p>
+            <FoundNews view={search.trim()} count={found.length} />
             <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
-              {students
-                .filter((student) => student.name.includes(search.trim()))
-                .map((student) => (
-                  <li key={student.id}>
-                    <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field-border p-3 has-checked:border-primary has-checked:bg-tint has-disabled:cursor-not-allowed has-disabled:bg-disabled">
-                      <input
-                        type="checkbox"
-                        checked={chosen.includes(student.id)}
-                        disabled={student.waiting || (chosen.length >= MAX_STUDENTS && !chosen.includes(student.id))}
-                        onChange={(event) =>
-                          setChosen(
-                            event.target.checked ? [...chosen, student.id] : chosen.filter((id) => id !== student.id)
-                          )
-                        }
-                        className="mt-1 size-5 shrink-0 accent-primary"
-                      />
-                      <span className="min-w-0 wrap-anywhere">
-                        <span className="block font-bold">
-                          {student.name} {student.idLast4 && <bdi dir="ltr">****{student.idLast4}</bdi>}
-                        </span>
-                        <span className="block text-muted">
-                          {[
-                            student.className,
-                            student.left && labels.leftOffering,
-                            student.deactivated && labels.inactive,
-                            student.waiting && messages.makeups.stillOpen,
-                          ]
-                            .filter(Boolean)
-                            .join(messages.ui.listSeparator)}
-                        </span>
+              {found.map((student) => (
+                <li key={student.id}>
+                  <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-field-border p-3 has-checked:border-primary has-checked:bg-tint has-disabled:cursor-not-allowed has-disabled:bg-disabled">
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(student.id)}
+                      disabled={student.waiting || (chosen.length >= MAX_STUDENTS && !chosen.includes(student.id))}
+                      onChange={(event) =>
+                        setChosen(
+                          event.target.checked ? [...chosen, student.id] : chosen.filter((id) => id !== student.id)
+                        )
+                      }
+                      className="mt-1 size-5 shrink-0 accent-primary"
+                    />
+                    <span className="min-w-0 wrap-anywhere">
+                      <span className="block font-bold">
+                        {student.name} {student.idLast4 && <bdi dir="ltr">****{student.idLast4}</bdi>}
                       </span>
-                    </label>
-                  </li>
-                ))}
+                      <span className="block text-muted">
+                        {[
+                          student.className,
+                          student.left && labels.leftOffering,
+                          student.deactivated && labels.inactive,
+                          student.waiting && messages.makeups.stillOpen,
+                        ]
+                          .filter(Boolean)
+                          .join(messages.ui.listSeparator)}
+                      </span>
+                    </span>
+                  </label>
+                </li>
+              ))}
             </ul>
           </fieldset>
           <PeriodFields value={period} onChange={(changed) => setPeriod({ ...period, ...changed })} error={error} />

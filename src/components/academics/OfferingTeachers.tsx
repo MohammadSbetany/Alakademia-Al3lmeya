@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { assignTeacherAction, endAssignmentAction, searchTeachersAction } from '@/app/actions/offerings'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { ErrorMessage } from '@/components/ui/ErrorMessage'
@@ -109,6 +110,7 @@ export function OfferingTeachers({ id, teachers, ended, choices, today, search }
             )}
           </div>
         </ActionForm>
+        <FoundNews view={search} count={choices.length} />
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <fieldset className="flex flex-col gap-2">
             <legend className="font-bold">{texts.pages.chooseTeacher}</legend>

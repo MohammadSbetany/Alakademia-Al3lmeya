@@ -91,6 +91,7 @@ export const messages = {
     page: 'صفحة',
     previous: 'السابق',
     next: 'التالي',
+    found: 'عدد النتائج في هذه الصفحة: {count}', // Only for screen readers. New, for the project owner to review
   },
   accounts: {
     title: 'الحسابات',

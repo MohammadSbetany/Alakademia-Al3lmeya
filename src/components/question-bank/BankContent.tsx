@@ -1,3 +1,4 @@
+import { FoundNews } from '@/components/ui/Announcer'
 import { ButtonLink } from '@/components/ui/ButtonLink'
 import { Pagination } from '@/components/ui/Pagination'
 import { TextLink } from '@/components/ui/TextLink'
@@ -44,8 +45,9 @@ export function BankContent({ area, search, newId, data }: Props) {
       ) : (
         <>
           <BankFilters fields={{ subjectId: bank.id }} search={search} view={view} />
+          <FoundNews view={JSON.stringify([search, { ...view, page: 1 }])} count={rows.length} />
           {total === 0 ? (
-            <p role="status" className="rounded-xl border border-line bg-surface p-5">{texts.nothingFound}</p>
+            <p className="rounded-xl border border-line bg-surface p-5">{texts.nothingFound}</p>
           ) : (
             <p className="text-muted">{fillText(messages.questionBankNew.count, { count: total })}</p>
           )}

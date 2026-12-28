@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { searchOfferingStudentsAction } from '@/app/actions/offerings'
 import { TeacherGradeLines } from '@/components/grades/TeacherGradeLines'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
@@ -59,6 +60,7 @@ export function OfferingStudents({ offering, counts, grades, lecturePage, examPa
         />
         <Button type="submit">{texts.pages.search}</Button>
       </ActionForm>
+      <FoundNews view={`${search} ${classId}`} count={students.length} />
       {students.length === 0 && (
         <p className="rounded-xl border border-line bg-surface p-4">
           {search || classId ? texts.new.nothingFound : texts.new.noStudentsInOffering}

@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { messages } from '@/lib/i18n'
+import { fillText, messages } from '@/lib/i18n'
+import { ListNews } from './Announcer'
 
 type Props = {
   page: number
@@ -20,7 +21,17 @@ export function visiblePages(page: number, pages: number): (number | null)[] {
 }
 
 export function Pagination({ page, pages, href }: Props) {
-  if (pages <= 1) return null
+  const text = pages > 1 ? fillText(messages.books.position, { number: page, count: pages }) : ''
+  return (
+    <>
+      {/* The links stay where they are, so without this nobody hears that the list above them is another one */}
+      <ListNews view={`${page} ${pages}`} text={text} />
+      {pages > 1 && <Links page={page} pages={pages} href={href} />}
+    </>
+  )
+}
+
+function Links({ page, pages, href }: Props) {
   const { label, page: pageLabel, previous, next } = messages.pagination
 
   return (

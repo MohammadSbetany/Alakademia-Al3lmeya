@@ -2,6 +2,7 @@
 
 import { searchStudentsAction } from '@/app/actions/class-students'
 import { ActionForm } from '@/components/ui/ActionForm'
+import { FoundNews } from '@/components/ui/Announcer'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Pagination } from '@/components/ui/Pagination'
@@ -69,6 +70,7 @@ export function StudentPicker({ classId, search, students, page, pages, selected
         </ul>
       )}
 
+      <FoundNews view={search} count={students.length} />
       {students.length === 0 && <p className="text-muted">{texts.new.nothingFound}</p>}
       <ul className="flex flex-col gap-2">
         {students.map((student) => {
