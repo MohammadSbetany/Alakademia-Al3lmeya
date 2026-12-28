@@ -1,0 +1,15 @@
+import { visit } from './gw'
+await visit('admin', async (r) => {
+  await r.click('محاضرات ينقصها الحضور')
+  await r.dump('missing list', 500)
+  await r.click('الفقه، الأحد، 27 كانون الأول 2026، 8:00 م – 9:00 م')
+  await r.click('غائب: خالد سلامة')
+  await r.click('تحديد الباقين حاضرين')
+  await r.click('حفظ الحضور')
+  await r.dump('saved by admin', 150)
+  await r.see('تم حفظ الحضور')
+  await r.click('الرئيسية')
+  await r.see(/محاضرات ينقصها الحضور/)
+  const text = await r.main().innerText()
+  console.log(text.match(/محاضرات ينقصها الحضور\n+[^\n]+/)?.[0])
+})

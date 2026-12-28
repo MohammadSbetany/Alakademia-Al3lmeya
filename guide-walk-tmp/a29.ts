@@ -1,0 +1,32 @@
+import { visit } from './gw'
+import { answerAll } from './exam'
+const hhmm = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+const now = new Date()
+await visit('admin', async (r) => {
+  await r.click('طلبات الامتحانات التعويضية')
+  await r.click('قبول الطلب')
+  await r.dump('accept form', 500)
+  await r.controls(r.main())
+  await r.fill('التاريخ: البداية', '2026-12-28')
+  await r.fill('الساعة: البداية', hhmm(new Date(now.getTime() - 2 * 60_000)))
+  await r.fill('التاريخ: النهاية', '2026-12-28')
+  await r.fill('الساعة: النهاية', hhmm(new Date(now.getTime() + 60 * 60_000)))
+  await r.click('قبول الطلب', { nth: 1 }).catch(() => r.click('قبول الطلب'))
+  await r.dump('after accept', 600)
+  await r.shot('a29-accepted')
+})
+await visit('student3', async (r) => {
+  await r.click('امتحاناتي')
+  await r.dump('khaled exams after accept', 500)
+  await r.click('امتحان نصفي - الفقه')
+  await r.dump('exam page with makeup', 700)
+  await r.shot('s09-makeup-accepted')
+  await r.click('بدء الامتحان')
+  await r.click('بدء الامتحان')
+  await r.page.waitForURL(/attempt/)
+  await answerAll(r, [1, 2, 3])
+  await r.click('إرسال الإجابات')
+  await r.click('إرسال الإجابات')
+  await r.page.waitForTimeout(1500)
+  await r.dump('makeup sent', 300)
+})

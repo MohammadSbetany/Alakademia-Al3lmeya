@@ -2,10 +2,10 @@
   "cookies": [
     {
       "name": "session",
-      "value": "39cd6cd6405639cf7f38413748de0558f97ffe0e778e7bf6d318f796a6e11c51",
+      "value": "999a689d66b9398d581690a0a238d9603a085ad29de7ee7ced84f1d00093eee1",
       "domain": "localhost",
       "path": "/",
-      "expires": 1798546859.601963,
+      "expires": 1798558332.437701,
       "httpOnly": true,
       "secure": true,
       "sameSite": "Lax"
