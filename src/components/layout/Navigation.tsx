@@ -11,8 +11,8 @@ import { SessionWatch } from './SessionWatch'
 export function Navigation({ user }: { user: CurrentUser }) {
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center max-[20rem]:grid-cols-1 gap-x-4 px-4 py-3 sm:grid-cols-[1fr_auto_auto] sm:gap-x-6 sm:pb-0">
-        <div className="sm:pb-3">
+      <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto] items-center max-[20rem]:grid-cols-1 gap-x-4 px-4 py-3 sm:pb-0 lg:grid-cols-[1fr_auto_auto] lg:gap-x-6 lg:py-0">
+        <div>
           <Link href={dashboardPath(user.role)} className="inline-flex min-h-11 items-center gap-2 rounded-lg font-bold">
             <Logo className="h-9" />
             {messages.app.name}
@@ -23,7 +23,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
         <nav
           aria-label={messages.navigation.label}
           data-bottom-nav
-          className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom)] max-[20rem]:static sm:self-end"
+          className="max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-20 max-sm:border-t max-sm:border-line max-sm:bg-surface max-sm:pb-[env(safe-area-inset-bottom)] max-[20rem]:static sm:order-last sm:col-span-full lg:order-none lg:col-span-1"
         >
           <ul className="flex max-sm:flex-wrap max-sm:*:flex-1 sm:gap-x-5">
             <li>
@@ -75,7 +75,7 @@ export function Navigation({ user }: { user: CurrentUser }) {
             )}
           </ul>
         </nav>
-        <div className="sm:pb-3">
+        <div>
           <LogoutButton />
           <SessionWatch stamp={randomUUID()} userId={user.id} />
         </div>
