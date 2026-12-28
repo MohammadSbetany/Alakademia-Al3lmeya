@@ -109,6 +109,16 @@ describe('the work on the main page of a teacher', () => {
 })
 
 describe('the main page of a teacher', () => {
+  it('shows the note for a new teacher only without an offering', async () => {
+    const teacher = await user('TEACHER')
+    await logIn(teacher)
+    const { noAssignments } = messages.academics.note
+    expect(await unchanged(page)).toContain(noAssignments)
+    const c = await klass(await year(2097), 1, ['فقه@1'])
+    await teach(c.all[0], teacher)
+    expect(await page()).not.toContain(noAssignments)
+  })
+
   it('shows today, then what waits, then the sections, and nothing of others', async () => {
     const s = await school(1)
     const other = await school(1)

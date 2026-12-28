@@ -528,6 +528,8 @@ Removed on 2026-12-27 by the owner: the first login is the same as every other l
 
 20.11 WHERE the window is at least 64rem wide, THE header SHALL also link, after the links that a phone has in its bar: for admin المحاضرات, الامتحانات, المواد and الكتب; for a teacher بنك الأسئلة and كتبي; for a student موادي الحالية and كتبي. THE header SHALL mark the open page and the page above it, and the bar of a phone SHALL stay as it is, with at most five links
 
+20.12 WHEN a teacher has no open assignment, or a student has no current subject, and nothing else stands at the top of the dashboard, THE dashboard SHALL say so there, with who does the next step
+
 ### Requirement 21: Phone Number Formats
 
 **User Story:** As the system, I need to accept and normalize various phone number formats so that users can enter their numbers naturally.

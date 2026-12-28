@@ -6,6 +6,8 @@ import { DashboardSection } from '@/components/layout/DashboardSection'
 import { Navigation } from '@/components/layout/Navigation'
 import { LectureCard } from '@/components/lectures/LectureCard'
 import { TodayLectures } from '@/components/lectures/TodayLectures'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { getStudentSubjects } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { currentExams } from '@/lib/db/queries/own-exams'
@@ -31,6 +33,10 @@ export default async function StudentDashboardPage() {
 
   const now = new Date()
   const [{ running, open, next }, lectures] = await Promise.all([currentExams(db, user.id, now), getStudentToday(user.id)])
+  const hasLectures = lectures.next !== null || lectures.today.length > 0
+  // 20.12: only then is it asked whether there is a subject at all
+  const quiet = !hasLectures && !next && running.length === 0 && open.length === 0
+  const nothing = quiet && (await getStudentSubjects(user.id))?.semesters.length === 0
 
   return (
     <>
@@ -39,9 +45,10 @@ export default async function StudentDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
+        {nothing && <EmptyNote text={messages.academics.note.noCurrentSubjects} hint={messages.emptyHint.enrolled} />}
         <RunningExams exams={running} now={now} />
         <OpenExams exams={open} />
-        {(next || lectures.next || lectures.today.length > 0) && (
+        {(next || hasLectures) && (
           <div className="grid items-start gap-6 sm:grid-cols-2">
             {next && <NextExam exam={next} />}
             <TodayLectures

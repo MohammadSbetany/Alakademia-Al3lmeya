@@ -5,6 +5,8 @@ import { Navigation } from '@/components/layout/Navigation'
 import { TaskList, type Task } from '@/components/layout/TaskList'
 import { TeacherLectureCard } from '@/components/lectures/TeacherLectureCard'
 import { TodayLectures } from '@/components/lectures/TodayLectures'
+import { EmptyNote } from '@/components/ui/EmptyNote'
+import { getTeacherOfferings } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { getTeacherWork, type TeacherWork } from '@/lib/exams'
 import { fillText, formatDateTime, messages } from '@/lib/i18n'
@@ -46,6 +48,9 @@ export default async function TeacherDashboardPage() {
   requireRole(user, ['TEACHER'])
 
   const [lectures, work] = await Promise.all([getTeacherToday(user.id), getTeacherWork(user.id)])
+  // 20.12: only then is it asked whether there is an offering at all
+  const quiet = lectures.today.length === 0 && !lectures.next && work.length === 0
+  const nothing = quiet && (await getTeacherOfferings(user.id, {})).offerings.length === 0
 
   return (
     <>
@@ -54,6 +59,7 @@ export default async function TeacherDashboardPage() {
         <h1 className="text-2xl font-bold">
           {messages.dashboard.welcome} {user.fullName}
         </h1>
+        {nothing && <EmptyNote text={messages.academics.note.noAssignments} hint={messages.emptyHint.assigned} />}
         <TodayLectures {...lectures} card={(lecture) => <TeacherLectureCard lecture={lecture} today />} />
         {work.length > 0 && (
           <DashboardSection title={texts.waiting}>

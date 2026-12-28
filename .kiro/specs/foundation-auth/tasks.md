@@ -476,4 +476,4 @@ Each entry shows a requirement criterion and the tasks that build or test it. Ta
 
 **Total:** 200 of 200 criteria in 21 requirements are covered by at least one task. Requirements 8 and 9 and the criteria 10.6, 10.14, 14.8, 14.9, 15.2 are removed.
 
-Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13, 4.12, 5.10, 16.6, 16.7, 19.9 and 20.8 to 20.11. With them there are 214 criteria.
+Added on 2026-12-28, built by the work under "Later work" and not in the table: 3.8 to 3.13, 4.12, 5.10, 16.6, 16.7, 19.9 and 20.8 to 20.12. With them there are 215 criteria.

@@ -151,6 +151,14 @@ describe('the lectures on the main page of a student', () => {
 })
 
 describe('the main page of a student', () => {
+  it('shows the note only without a current subject', async () => {
+    const { noCurrentSubjects } = messages.academics.note
+    await logIn(await user('STUDENT'))
+    expect(await unchanged(page)).toContain(noCurrentSubjects)
+    await logIn((await school(1)).students[0])
+    expect(await page()).not.toContain(noCurrentSubjects)
+  })
+
   it('shows the exam that is open, the next exam and the lecture before the sections', async () => {
     const [s, other] = [await school(2), await school(1)]
     const [ali, sara] = s.students
