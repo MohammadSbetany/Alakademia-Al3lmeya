@@ -22,8 +22,8 @@ import { otherSecret } from './same-secret'
 
 const SUBJECT = 'فحص الهاتف (تجريبي)'
 const CLASS = 'صف فحص الهاتف'
-/** Enough students with full marks, so that the message is too long for a link (results-publishing 6.8) */
-const FULL_MARKS = 28
+/** How many students have full marks: too many names for a link in the midterm (results-publishing 6.8), a few in the final */
+const FULL_MARKS = { MIDTERM: 28, FINAL: 5 }
 
 type Account = { fullName: string; phoneNumber: string; idNumber: string }
 // Not real people. No real ID number starts with these zeros
@@ -79,7 +79,7 @@ export async function seedPhoneTest(now: Date): Promise<void> {
     await join(ctx, added, classId, [offeringId])
     phones.push(added)
   }
-  await fullMarks(world, classId, offeringId, subjectId)
+  for (const type of ['MIDTERM', 'FINAL'] as const) await fullMarks(world, type, { classId, offeringId, subjectId })
 
   for (const { minutes, name, questions } of EXAMS) {
     // Still open for some days, and no phone has started it. Else a new one with the next number
@@ -110,11 +110,13 @@ export async function seedPhoneTest(now: Date): Promise<void> {
   }
 }
 
-/** A midterm that ended, where many students have full marks. So the ready results have a long message */
-async function fullMarks(world: World, classId: string, offeringId: string, subjectId: string): Promise<void> {
+type Place = { classId: string; offeringId: string; subjectId: string }
+
+/** An exam that ended, for the messages with names in the ready results */
+async function fullMarks(world: World, type: keyof typeof FULL_MARKS, { classId, offeringId, subjectId }: Place): Promise<void> {
   const { now, people: { teacher } } = world
   const { id: examId, startsAt } = await db.exam.findFirstOrThrow({
-    where: { offeringId, type: 'MIDTERM' }, select: { id: true, startsAt: true },
+    where: { offeringId, type }, select: { id: true, startsAt: true },
   })
   const start = startsAt ?? hoursAfter(now, -3 * 24)
   if (!startsAt) {
@@ -123,7 +125,7 @@ async function fullMarks(world: World, classId: string, offeringId: string, subj
     })
   }
   const ctx = as(world.people.admin, pastMoment(now, world.begin))
-  for (let number = 1; number <= FULL_MARKS; number++) {
+  for (let number = 1; number <= FULL_MARKS[type]; number++) {
     const added = await student(world, account(110 + number, `طالب فحص الرسالة رقم ${number}`))
     await join(ctx, added, classId, [offeringId])
     if (await db.examAttempt.findFirst({ where: { examId, studentId: added.id } })) continue

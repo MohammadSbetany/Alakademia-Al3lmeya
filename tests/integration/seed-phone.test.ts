@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { db } from '@/lib/db'
+import { messages } from '@/lib/i18n'
+import { fullMarksMessage } from '@/lib/ready-results/message'
 import { whatsAppAddress } from '@/lib/share'
 import { PHONE_STUDENTS } from '../../scripts/phone-test-data'
 import { runScript } from './setup/run-script'
@@ -54,6 +56,20 @@ describe('the data for the phone tests', { timeout: 120_000 }, () => {
     expect(winners).toHaveLength(28)
     // Too long for a link, also with nothing but the names
     expect(whatsAppAddress(winners.map((user) => user.fullName).join('\n'))).toBeNull()
+
+    // Its message has some names and still fits into a link
+    const final = await db.exam.findFirstOrThrow({
+      where: { type: 'FINAL', offering: { subject: { name: 'فحص الهاتف (تجريبي)' } } },
+      select: { endsAt: true, attempts: { select: { endKind: true, student: { select: { fullName: true } } } } },
+    })
+    // The results come a day after the end
+    expect(final.endsAt!.getTime()).toBeLessThan(Date.now() - 24 * 3_600_000)
+    expect(final.attempts.map((attempt) => attempt.endKind)).toEqual(Array(5).fill('SUBMITTED'))
+    const facts = {
+      className: 'صف فحص الهاتف', subject: 'فحص الهاتف (تجريبي)', exam: messages.exams.type.FINAL,
+      names: final.attempts.map(({ student }) => student.fullName),
+    }
+    expect(whatsAppAddress(fullMarksMessage(facts, messages.readyResults.message))).toContain('https://wa.me/')
 
     const before = await counts()
     expect(await seed()).toMatchObject({ status: 0, stderr: '' })
