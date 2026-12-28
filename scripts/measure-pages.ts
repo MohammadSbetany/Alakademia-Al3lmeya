@@ -27,6 +27,8 @@ const VIEWPORT = { width: 360, height: 640 }
 /** A page that is not ready after this time is named, and the next one is opened */
 const PAGE_LIMIT_MS = 90_000
 const QUIET_MS = 1_000
+/** So long it waits for the requests that follow a ready page, such as the next pages of a book */
+const QUIET_LIMIT_MS = 30_000
 
 type Who = 'visitor' | 'ADMIN' | 'TEACHER' | 'STUDENT' | 'examStudent'
 type Visit = { who: Who; path: string; ready: string }
@@ -62,8 +64,11 @@ type Load = {
   /** The page data that Next.js adds at the end of the HTML for the Client Components, unpacked, and the whole HTML */
   flight: number
   htmlUnpacked: number
+  /** Requests that had no end some time after the page was ready. Their bytes are not counted */
+  unfinished: string[]
   endedAt: string
 }
+type Sent = { requestId: string; type?: string; request: { url: string }; redirectResponse?: { encodedDataLength: number } }
 
 const KIND: Record<string, Kind> = { Document: 'html', Script: 'js', Stylesheet: 'css', Font: 'font' }
 
@@ -101,12 +106,12 @@ async function load(page: Page, cdp: CDPSession, address: string, { path }: Visi
   const open = new Set<string>()
   let [requests, jsUnpacked, lastChange, documentId] = [0, 0, Date.now(), '']
   const listeners = {
-    'Network.requestWillBeSent': ({ requestId, type, redirectResponse }: { requestId: string; type?: string; redirectResponse?: { encodedDataLength: number } }) => {
+    'Network.requestWillBeSent': ({ requestId, type, request, redirectResponse }: Sent) => {
       const kind = KIND[type ?? ''] ?? 'other'
       if (redirectResponse) bytes[kind] += redirectResponse.encodedDataLength
       if (kind === 'html' && !documentId) documentId = requestId
       kinds.set(requestId, kind)
-      urls.set(requestId, (arguments[0] as any).request.url)
+      urls.set(requestId, request.url)
       open.add(requestId)
       requests++
       lastChange = Date.now()
@@ -135,13 +140,11 @@ async function load(page: Page, cdp: CDPSession, address: string, { path }: Visi
     // A function, not a text: the Content-Security-Policy of the site refuses eval
     await page.waitForFunction(() => (window as unknown as Watched).measured.usable > 0, null, { timeout: PAGE_LIMIT_MS, polling: 200 })
     // What comes after it also counts: a font, the first question, a page of the book
-    while (open.size > 0 || Date.now() - lastChange < QUIET_MS) {
-      if (process.env.MEASURE_DEBUG) console.log(open.size, [...open].map((id) => kinds.get(id) + ' ' + urls.get(id)).slice(0, 5))
-      await page.waitForTimeout(1000)
-    }
+    const from = Date.now()
+    while ((open.size > 0 || Date.now() - lastChange < QUIET_MS) && Date.now() - from < QUIET_LIMIT_MS) await page.waitForTimeout(200)
     usable = await page.evaluate(() => (window as unknown as Watched).measured.usable)
-  } catch (error) {
-    if (process.env.MEASURE_DEBUG) console.log(String(error).slice(0, 400), [...open].map((id) => kinds.get(id)))
+  } catch {
+    // Named under the table
   }
   for (const [name, listener] of Object.entries(listeners)) cdp.off(name as 'Network.loadingFailed', listener as () => void)
   const seen = await page.evaluate(() => (window as unknown as Watched).measured).catch(() => null)
@@ -150,6 +153,7 @@ async function load(page: Page, cdp: CDPSession, address: string, { path }: Visi
     .reduce((sum, [, script]) => sum + Buffer.byteLength(script), 0)
   return {
     bytes, jsUnpacked, requests, usable, flight, htmlUnpacked: Buffer.byteLength(html),
+    unfinished: [...open].map((id) => new URL(urls.get(id)!).pathname),
     longestTask: seen?.longestTask ?? 0, blocked: seen?.blocked ?? 0, shift: seen?.shift ?? 0,
     endedAt: new URL(page.url()).pathname,
   }
@@ -276,7 +280,9 @@ async function runAll({ network, only, port, json }: NonNullable<ReturnType<type
     console.log('')
     printTable(rows)
     if (json) writeFileSync(json, JSON.stringify(rows, null, 1))
-    const problems = site.newLines()
+    const unfinished = [...new Set(rows.flatMap(({ path, first, again }) => [...first.unfinished, ...again.unfinished].map((open) => `${path}: ${open}`)))]
+    if (unfinished.length > 0) console.log(`\nStill loading ${QUIET_LIMIT_MS / 1000} seconds after the page was ready, and not counted:\n${unfinished.join('\n')}`)
+    const problems = site.newLines().filter((line) => !line.startsWith('✓'))
     if (problems.length > 0) console.log(`\nThe site wrote ${problems.length} lines into its log during the run. The first:\n${problems[0]}`)
     const never = rows.filter(({ first, again }) => first.usable === null || again.usable === null).map(({ path }) => path)
     if (never.length > 0) return `Not measured, because the page was not ready within ${PAGE_LIMIT_MS / 1000} seconds: ${never.join(', ')}`
