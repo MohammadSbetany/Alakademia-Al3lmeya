@@ -141,7 +141,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log), `academ
 
 4.8 WHEN two people save grades of different students at the same time, THE system SHALL keep both
 
-4.9 WHEN another person changed the grade of a student after the page was opened, and the user entered a different one, THE system SHALL save nothing, keep the user's values, and show "غيّر شخص آخر علامات بعض الطلاب" with each of these students and the saved grade; WHEN the user saves again, THE system SHALL save the user's values
+4.9 WHEN another person changed the grade of a student after the page was opened, and the user entered a different one, THE system SHALL save nothing, keep the user's values, and show "غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى" with each of these students and the saved grade; WHEN the user saves again, THE system SHALL save the user's values
 
 4.10 WHEN the activities percentage changed after the page was opened, THE system SHALL save nothing and show the message of AS 20.10
 

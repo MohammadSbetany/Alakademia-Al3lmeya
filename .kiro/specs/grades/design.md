@@ -1032,7 +1032,7 @@ export const gradesMessages = {
     passMarkInvalid: 'علامة النجاح يجب أن تكون رقمًا صحيحًا بين 1 و100',
     // Activities form
     outOf: '{grade} من {max}', withoutGrade: 'بلا علامة', withoutGradeCount: 'بلا علامة: {count}', save: 'حفظ العلامات', saved: 'تم حفظ العلامات',
-    conflict: 'غيّر شخص آخر علامات بعض الطلاب',
+    conflict: 'غيّر شخص آخر علامات بعض الطلاب، ولم يُحفظ شيء. راجع علاماتهم ثم احفظ مرة أخرى',
     savedNow: 'المحفوظ الآن: {grade}', // N
     noActivities: 'لا تُحتسب الأنشطة في هذا المقرر', valueInvalid: 'أدخل رقمًا بين 0 و{max}، بمنزلتين عشريتين على الأكثر',
     alreadyReleased: 'صدرت العلامة النهائية. التعديل للإدارة فقط',
@@ -1145,6 +1145,8 @@ The 16 action names of 15.1 join `AuditAction`. Entries are written with `record
 | Release at both limits: 60 offerings, 985 grades, about 280 year results and 160 moves | 3.6 s | 2.5 s | 2.6 s | 3 s |
 | Release of the last subject: about 510 year results and 310 moves | 5.0 s | 4.7 s | 4.2 s | 10 s |
 | Results by hand of 250 students: dialog / save | 0.5 / 0.5 s | 0.4 / 0.4 s | 0.4 / 0.5 s | 1 s* |
+
+One more run after the last changes (the list of students that wait, the summary of the year), 2026-12-28, the same computer with nothing else running: every limit held. Release at both limits 2.44 s (267 year results, 162 moves); release of the last subject 3.99 s (516 year results, 311 moves); students that wait after the releases 570 to 579 ms; summary of the year with 18 classes 328 to 353 ms; dashboard 529 to 545 ms; pass mark of a year, dialog 1.0 s and save 1.68 s; results by hand of 250 students 0.41 and 0.42 s.
 
 With 250 students the same work took a quarter to a fifth of these times for lists and releases, so nothing grows faster than the academy. What was slow before:
 

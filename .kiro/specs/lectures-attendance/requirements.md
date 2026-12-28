@@ -228,7 +228,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 7.13 WHEN two people save different students of one lecture at the same time, THE system SHALL keep the choices of both
 
-7.14 WHEN another person changed the status of a student after the page was opened, and the user chose a different status for the same student, THE system SHALL save nothing, keep the user's choices, and show "غيّر شخص آخر حضور بعض الطلاب" with each of these students and the status now saved; WHEN the user saves again, THE system SHALL save the user's choices
+7.14 WHEN another person changed the status of a student after the page was opened, and the user chose a different status for the same student, THE system SHALL save nothing, keep the user's choices, and show "غيّر شخص آخر حضور بعض الطلاب، ولم يُحفظ شيء. راجع حضورهم ثم احفظ مرة أخرى" with each of these students and the status now saved; WHEN the user saves again, THE system SHALL save the user's choices
 
 7.15 WHEN a request contains a student who may not be recorded in this lecture, THE system SHALL save the others and show "لم يُحفظ حضور بعض الطلاب لأنهم ليسوا في القائمة. عددهم: [count]", without names
 

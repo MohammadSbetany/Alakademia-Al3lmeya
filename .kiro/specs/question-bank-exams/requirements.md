@@ -324,7 +324,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 | Problem | Text |
 |---------|------|
-| The end is not after the start | تاريخ النهاية يجب أن يكون بعد تاريخ البداية |
+| The end is not after the start | نهاية الامتحان يجب أن تكون بعد بدايته |
 | The new end has already passed | موعد نهاية الامتحان مضى |
 | The duration is not a whole number from 1 to 600 | المدة يجب أن تكون بين 1 و600 دقيقة |
 | The duration is longer than the time between start and end | مدة الامتحان أطول من الفترة بين بدايته ونهايته |

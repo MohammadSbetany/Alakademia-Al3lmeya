@@ -60,7 +60,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 1.10 WHEN the limit is reached, THE system SHALL refuse with "وصلت إلى الحد اليومي: [count:practiceExam]. يمكنك إنشاء اختبار جديد غدًا"; unfinished practice exams SHALL stay usable
 
-1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا" and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 SHALL need no question
+1.11 THE system SHALL keep at most one unfinished practice exam for each student and subject, also when two requests arrive at the same time; WHEN the student creates a new one, THE system SHALL first ask "لديك اختبار لم يكتمل في هذه المادة. سينتهي بلا نتيجة إذا أنشأت اختبارًا جديدًا." and, after the confirmation, end the old one without result for good; one that has already ended by 3.6 SHALL need no question
 
 1.12 WHEN a bank has 5,000 questions, THE system SHALL create a practice exam within 2 seconds, measured on the server
 
