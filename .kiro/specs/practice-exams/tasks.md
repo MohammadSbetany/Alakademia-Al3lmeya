@@ -143,7 +143,7 @@ Spec 7 gives these parts ready to share (ET design §10): `usePager` with `Quest
   - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6, 5.7, 6.1, 6.2, 6.3, 6.5, 6.6, 6.8, 7.1, 8.1, 8.2, 8.4_
 
 - [x] 13. Build the report button and the admin page (Sonnet)
-  - `ReportQuestion` on the result page; "الإبلاغات عن الأسئلة" with filters and the dashboard number. "تعديل السؤال" links to the question page of QE, "إخفاء السؤال" uses `setHidden`.
+  - `ReportQuestion` on the result page; "البلاغات عن الأسئلة" with filters and the dashboard number. "تعديل السؤال" links to the question page of QE, "إخفاء السؤال" uses `setHidden`.
   - Design: §7, §8. Prototype: none
   - Files: `src/components/practice/ReportQuestion.tsx`, `PracticeResult.tsx`, `ReportEntry.tsx`, `src/app/admin/question-reports/page.tsx`, `src/app/admin/dashboard/page.tsx`, `tests/unit/components/report-question.test.tsx`, `tests/integration/practice/pages-reports.test.ts`
   - Tests: text kept after an error; "أبلغت عن هذا السؤال"; entry fields, "مخفي", reported version; "تراجع" per group; empty text; report text is plain; only admin
@@ -204,6 +204,7 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/big-data`: the practice page shows the subjects of earlier years closed under "مواد سابقة". _Requirements: 1.1; design §8_
 - [x] `lane/small-ux`, `lane/arabic-proof`, `lane/arabic-proof-2`: dates with a time have one form, and the way back has one wording. _Requirements: 2.5_
 - [x] `lane/desktop-look`: the practice exam stands in the middle like the real one. _`foundation-auth` design, "Shared UI Parts"_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 7, 9. _Requirements: 5.3, 5.6, 6.1, 6.3, 6.7_
 
 ## Requirements Coverage
 

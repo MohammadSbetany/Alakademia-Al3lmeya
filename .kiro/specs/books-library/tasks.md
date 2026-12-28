@@ -480,6 +480,7 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/desktop-look`: the two page buttons of the reader stay on the screen on a computer too. _Design: §8.2_
 - [x] `lane/slow-net`: an upload ends a request in which nothing moves for 60 seconds, and the reader loads its code together with the first page. _Requirements: 2.6; design §7.2, §8.2_
 - [x] `lane/a11y`: the reader has no zoom on single characters (WCAG 2.1.4). _Design: §8.2_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 9, 18. _Requirements: 12.5_
 
 ## Requirements Coverage
 

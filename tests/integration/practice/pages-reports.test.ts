@@ -67,7 +67,7 @@ describe('the admin page of the reports', () => {
     await saved(setReportsClosed(as(s.admin, 'ADMIN', new Date()), { questionId, reportIds, closed: true }))
     expect(await page()).toContain(t.empty)
     const html = await page({ state: 'closed' })
-    expect(html).toContain('راجعها ')
+    expect(html).toContain(messages.practiceNew.closedBy.split('{')[0])
     expect(html.match(new RegExp(`>${messages.exams.action.undo}<`, 'g'))).toHaveLength(1)
     expect(html).not.toContain(`>${t.action.close}<`)
   })

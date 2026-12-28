@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fillText } from '../../src/lib/i18n'
+import { fillText, recitationResult } from '../../src/lib/i18n'
 import { messages, type Account } from './accounts'
 import { newPerson } from './db'
 import { closeSite, JOURNEY_URL, look, neverSends, openSite, rest, timePasses, visit } from './journey-site'
@@ -305,12 +305,12 @@ test('the final exam, activities, recitation and the release of the grades', asy
     await look(page, 'offering-released')
   })
   for (const [who, grade, result, recited] of [
-    [anas, '100', g.passed, r.PASSED], [bilal, '10', g.failed, r.NOT_PASSED], [jaber, '85', g.passed, r.PASSED], [dawud, '98.5', g.passed, r.PASSED],
+    [anas, '100', g.passed, 'PASSED'], [bilal, '10', g.failed, 'NOT_PASSED'], [jaber, '85', g.passed, 'PASSED'], [dawud, '98.5', g.passed, 'PASSED'],
   ] as const) {
     await visit(browser, who, async (page) => {
       await go(page, g.title)
       await expect(gradeCard(page, FIQH)).toContainText(`${g.subjectGrade}: ${grade}${result}`)
-      await expect(main(page)).toContainText(fillText(r.result, { numbers: '5، 6', result: recited }))
+      await expect(main(page)).toContainText(recitationResult([5, 6], recited))
       await look(page, `final-grade-${grade}`)
       await neverSends(page, ['/student/grades', '/student/dashboard', '/student/classes', '/student/subjects'], others(who))
     })

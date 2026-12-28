@@ -35,7 +35,7 @@ describe('warningText', () => {
     W11: [{}],
     W12: [{}],
     W13: [{}],
-    W14: [{ label: 'STAYED' }, `"${messages.academics.status.STAYED}"`],
+    W14: [{ label: 'STAYED' }, `«${messages.academics.status.STAYED}»`],
     W15: [{ studyYear: 3 }, messages.academics.studyYear[3]],
     W16: [{}],
     W17: [{ class: 'Class B' }, ': Class B.'],

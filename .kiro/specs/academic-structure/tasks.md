@@ -489,6 +489,7 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/sec-audit`: an ID number written in groups is hidden in audit entries. _Requirements: 21.5_
 - [x] `lane/owner-questions-2`: `hideNumbers()` in `src/lib/security` also hides phone numbers of other countries and passport numbers, and `unlessGone()` answers `staleData` to an upload or a preview whose subject was just deleted. _Requirements: 21.5, 22.6_
 - [x] `lane/empty-states`: `EmptyNote` for every empty list, and `FirstStep` on the admin dashboard. _Requirements: 18.10_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 4, 6, 9, 10, 17, 18, 23. _Requirements: W10, W14, W55; 5.14, 15.1_
 
 ## Requirements Coverage
 

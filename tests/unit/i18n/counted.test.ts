@@ -43,7 +43,7 @@ const cases: [string, (count: number) => string, (words: string) => string, stri
   ['grades.confirmRelease', (count) => fillText(grades.confirmRelease, { count, subject: 'الفقه' }),
     (words) => `ستصدر علامات ${words} في الفقه، وسيرى كل طالب علامته مباشرة.`, ['طالب واحد', 'طالبين', '5 طلاب', '11 طالبًا']],
   ['grades.maxOfferings', (count) => fillText(grades.maxOfferings, { count }),
-    (words) => `الحد الأقصى في المرة الواحدة: ${words}. أصدر علامات المختارة أولًا، ثم اختر غيرها`,
+    (words) => `الحد الأقصى في المرة الواحدة: ${words}. أصدر علامات المقررات المختارة أولًا، ثم اختر غيرها`,
     ['مقرر واحد', 'مقرران', '5 مقررات', '11 مقررًا']],
   ['grades.maxStudents', (count) => fillText(grades.maxStudents, { count }),
     (words) => `الحد الأقصى في المرة الواحدة: ${words}. أزل بعض المقررات وأصدر علاماتها بعد ذلك`,

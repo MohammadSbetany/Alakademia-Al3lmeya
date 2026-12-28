@@ -11,7 +11,7 @@ import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
 import type { Semester } from '@/generated/prisma/enums'
 import type { RecitationStudent } from '@/lib/db/queries/grade-pages'
 import type { RecitationsSaved } from '@/lib/grades/recitations'
-import { fillText, getMessage, messages } from '@/lib/i18n'
+import { fillText, getMessage, hizbNumbers, messages, recitationResult, requiredHizb } from '@/lib/i18n'
 
 type Result = 'PASSED' | 'NOT_PASSED'
 /** '': nothing chosen */
@@ -40,10 +40,6 @@ type Props = {
   /** Admin: what stands below a student, by ID */
   below?: Record<string, ReactNode>
 }
-
-export const hizbText = (numbers: number[]) => numbers.join(messages.ui.listSeparator)
-const resultText = (hizb: number[], result: Result) =>
-  fillText(texts.result, { numbers: hizbText(hizb), result: texts[result] })
 
 /** The semester recitation of several students of one class, with one date and one button (11.7, 11.8) */
 export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHint, students, below }: Props) {
@@ -119,7 +115,7 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHin
     <div className="flex flex-col gap-3">
       {hizb ? (
         <p className="rounded-lg bg-tint px-3 py-2">
-          {texts.required}: <bdi dir="rtl" className="font-bold">{hizbText(hizb)}</bdi>
+          {requiredHizb(hizb)}: <bdi dir="rtl" className="font-bold">{hizbNumbers(hizb)}</bdi>
         </p>
       ) : (
         <div className="rounded-lg bg-tint px-3 py-2">
@@ -155,10 +151,10 @@ export function SemesterRecitationForm({ classId, semester, today, hizb, hizbHin
                 <p className="min-w-32 flex-1 break-words font-bold leading-snug">{name}</p>
                 {recorded ? (
                   <p className="text-sm">
-                    {resultText(recorded.hizb, recorded.result)} · {dayText(recorded.recitedOn)}
+                    {recitationResult(recorded.hizb, recorded.result)} · {dayText(recorded.recitedOn)}
                   </p>
                 ) : justSaved[id] ? (
-                  <p className="text-sm">{resultText(hizb ?? [], justSaved[id])}</p>
+                  <p className="text-sm">{recitationResult(hizb ?? [], justSaved[id])}</p>
                 ) : !hizb ? (
                   <p className="text-sm text-muted">{texts.none}</p>
                 ) : (

@@ -29,7 +29,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 | Ended without result | - | A practice exam that can no longer be submitted (1.11, 3.6) |
 | Details | - | The questions, options, own answers and correct answers of a submitted practice exam |
 | Open exam | امتحان مفتوح | An official exam that closes practice in its subject for this student (Requirement 2) |
-| Report | إبلاغ | A student's message that a question is wrong |
+| Report | بلاغ | A student's message that a question is wrong |
 | Offering, enrollment, ended early | see `academic-structure` | Same meaning as in that spec |
 
 ## Requirements
@@ -144,13 +144,13 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 5.2 WHEN the text is empty, THE system SHALL save nothing and show "اكتب الخطأ الذي وجدته"; WHEN it is too long, it SHALL show "النص أطول من الحد المسموح"
 
-5.3 WHEN the report is saved, THE system SHALL show "تم إرسال الإبلاغ. شكرًا لك" and from then on "أبلغت عن هذا السؤال" in place of the button
+5.3 WHEN the report is saved, THE system SHALL show "تم إرسال البلاغ. شكرًا لك" and from then on "أبلغت عن هذا السؤال" in place of the button
 
 5.4 THE system SHALL accept one report for each student and version of a question, in whatever practice exam, also when two requests arrive at the same time, and answer another one with "أبلغت عن هذا السؤال من قبل"
 
 5.5 THE system SHALL accept a report only while the details are available to this student (4.3, 2.5), and otherwise refuse with the text shown for the details
 
-5.6 THE system SHALL accept at most 20 reports for each student and day (1.8), and refuse more with "وصلت إلى الحد اليومي للإبلاغات. حاول غدًا"
+5.6 THE system SHALL accept at most 20 reports for each student and day (1.8), and refuse more with "وصلت إلى الحد اليومي للبلاغات. حاول غدًا"
 
 5.7 THE system SHALL NOT change the question or its use in practice because of a report, and SHALL NOT tell the student what admin decided, or whether others reported the question
 
@@ -160,11 +160,11 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 #### Acceptance Criteria
 
-6.1 THE system SHALL provide an admin page "الإبلاغات عن الأسئلة", linked from the admin dashboard with the number of questions that have open reports, with one entry for each of these questions, the one with the oldest open report first, in pages of 20
+6.1 THE system SHALL provide an admin page "البلاغات عن الأسئلة", linked from the admin dashboard with the number of questions that have open reports, with one entry for each of these questions, the one with the oldest open report first, in pages of 20
 
 6.2 THE entry SHALL show the subject, the question as it is now in the bank with its options and correct answer, "مخفي" if it is hidden, the number of open reports, and for each report the text, the student's name and the date
 
-6.3 WHEN the question was edited after a report, THE entry SHALL show beside this report "عُدّل السؤال بعد هذا الإبلاغ" and the reported version
+6.3 WHEN the question was edited after a report, THE entry SHALL show beside this report "عُدّل السؤال بعد هذا البلاغ" and the reported version
 
 6.4 THE entry SHALL offer "تعديل السؤال" (QE 4.1 to 4.4), "إخفاء السؤال" (QE 4.5) and "تمت المراجعة"; after an edit, QE 4.4 SHALL show the exams that still contain the old version
 
@@ -172,7 +172,7 @@ It builds on `foundation-auth`, `academic-structure` (enrollments), `question-ba
 
 6.6 THE page SHALL offer filters by subject and by "مفتوحة" and "تمت مراجعتها", and let admin open closed reports again with "تراجع"; closed reports SHALL show who closed them and when
 
-6.7 WHEN a list is empty, THE page SHALL show "لا توجد إبلاغات"
+6.7 WHEN a list is empty, THE page SHALL show "لا توجد بلاغات"
 
 6.8 THE system SHALL never delete a report, and SHALL show the text of a report as plain text and only to admin
 

@@ -605,7 +605,7 @@ BEGIN TRANSACTION (ReadCommitted)
   Find the user by (phoneNumber, idNumberHmac) and wait in the queue of this user
   Find the user again by both numbers and lock the row (FOR NO KEY UPDATE), in one statement
     → No match: "بيانات الدخول غير صحيحة"
-    → deactivatedAt is set: "الحساب غير نشط"
+    → deactivatedAt is set: "الحساب غير نشط. تواصل مع الإدارة"
   succeedAttempt: clear phone+ID failures and lock
   Replace the user's session (24hr or 30-day based on remember me)
 COMMIT
@@ -897,7 +897,7 @@ type ErrorResponse = {
 | No role, or an unknown one. Where only teachers and students are created, also admin | `account.roleInvalid` | اختر الدور من القائمة |
 | Duplicate ID number | `account.idNumberTaken` | رقم الهوية مستخدم بالفعل |
 | Invalid credentials | `auth.invalidCredentials` | بيانات الدخول غير صحيحة |
-| Account deactivated | `auth.accountInactive` | الحساب غير نشط |
+| Account deactivated | `auth.accountInactive` | الحساب غير نشط. تواصل مع الإدارة |
 | Rate limited (all four locks) | `auth.rateLimited` | بيانات الدخول غير صحيحة. حاول مرة أخرى بعد 15 دقيقة |
 | Too many attempts being checked at once | `auth.busy` | الموقع مشغول الآن. حاول مرة أخرى بعد لحظات |
 | Session expired | `auth.sessionExpired` | انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى |

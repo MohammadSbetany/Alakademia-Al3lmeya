@@ -1,5 +1,5 @@
 import { expect, type Browser, type Locator, type Page, type TestInfo } from '@playwright/test'
-import { fillText } from '../../src/lib/i18n'
+import { fillText, recitationResult } from '../../src/lib/i18n'
 import { ADMIN, logIn, messages, type Account } from './accounts'
 import {
   currentYear, db, insertAccount, insertMember, insertQuestion, insertStructureClass, newPerson, projectNumber, pastOrFutureYear,
@@ -363,7 +363,6 @@ test('a teacher records semester recitations, admin changes one, and the student
   expect(await stored()).toEqual([row(first, 'PASSED'), row(second, 'NOT_PASSED')])
 
   // Admin changes one of them, with a confirmation
-  const numbers = [5, 6].join(SEPARATOR)
   await admin.goto(`/admin/recitations?year=${w.year.id}&semester=FIRST&class=${w.klass.id}`)
   const item = admin.locator('main li').filter({ hasText: first.fullName }).first()
   await item.getByText(`${recitation.history} (1)`).click()
@@ -378,13 +377,13 @@ test('a teacher records semester recitations, admin changes one, and the student
   await dialog(admin).getByRole('radio', { name: recitation.NOT_PASSED, exact: true }).check()
   await expectUsable(admin)
   await dialog(admin).getByRole('button', { name: messages.ui.save }).dblclick()
-  await expect(item.getByText(texts(recitation.result, { numbers, result: recitation.NOT_PASSED })).first()).toBeVisible()
+  await expect(item.getByText(recitationResult([5, 6], 'NOT_PASSED')).first()).toBeVisible()
   await expectKeptFocus(admin)
   expect(await stored()).toEqual([row(first, 'NOT_PASSED'), row(second, 'NOT_PASSED')])
   expect(await db.semesterRecitationChange.count({ where: { recitation: { studentId: first.id } } })).toBe(1)
   await admin.context().close()
 
-  await expectStudentSees(browser, first, [texts(recitation.result, { numbers, result: recitation.NOT_PASSED })], [second.fullName])
+  await expectStudentSees(browser, first, [recitationResult([5, 6], 'NOT_PASSED')], [second.fullName])
   await expectStudentSees(browser, third, [recitation.none], [first.fullName])
 })
 

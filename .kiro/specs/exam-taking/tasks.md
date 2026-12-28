@@ -49,7 +49,7 @@ This plan builds `exam-taking` (spec 7) from [requirements.md](requirements.md) 
 | C2 | The index files of `lib/exams` and `lib/question-bank` export (or will export) operations. One import of an index from student code reaches the correct answers | Student-side files import exact files. The secrecy test checks it | 11 |
 | C3 | §18 says the scan of permissions accepts the three routes. It also refuses both new pages: they read the ID before `requireAuth(examId)`, and `/exams/[id]` has no `requireRole`. And it cannot see into `attemptRoute()` | Extend the scan for exactly these forms, with refusing cases | 7, 12 |
 | C4 | 7.7: the exam page deletes the choices on the device and shows their number only in the state "تم إرسال الإجابات". A demo exam is released at its end, so its state is at once "ظهرت النتائج": nothing is shown or deleted. The same with a waiting makeup exam. And `open()` of the client drops kept choices without a count when the attempt has ended | Ask for lost choices whenever the last attempt has ended, whatever the state; `open()` asks first too | 16, 17 |
-| C5 | When the first opening of the exam gets `auth.busy` (limit of 5.8, or an error), the client stays for ever at "جارٍ فتح الامتحان…": it retries with `save()`, which does nothing without a page number | Show "حاول مرة أخرى", as for a lost connection | 16 |
+| C5 | When the first opening of the exam gets `auth.busy` (limit of 5.8, or an error), the client stays for ever at "جارٍ فتح الامتحان…": it retries with `save()`, which does nothing without a page number | Show "إعادة المحاولة", as for a lost connection | 16 |
 
 **Marks:** 👤 **YOU** is a step for the project owner.
 
@@ -349,3 +349,4 @@ Work after the plan above, by branches that the project manager reviewed and mer
 - [x] `lane/a11y`: the clock can be heard in words, and the question before submitting says how many answers are missing. _Requirements: 7.2, 15.3, 15.4; design §10_
 - [x] `lane/desktop-look`: on a computer the options of a question stand in two columns. _`foundation-auth` design, "Shared UI Parts"_
 - [x] `lane/slow-net`: a whole exam on a slow phone with lost requests (`tests/e2e/slow-connection.spec.ts`); no change of the rules. _Requirements: 5 and 6_
+- [x] `lane/arabic-words`: the words that the owner chose, `docs/arabic-wording-questions.md`, questions 1, 4, 12, 14, 22. _Requirements: 4.4, 8.3_
