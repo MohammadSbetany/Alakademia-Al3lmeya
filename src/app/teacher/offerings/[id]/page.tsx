@@ -18,7 +18,7 @@ import { getOfferingExams } from '@/lib/exams'
 import { messages } from '@/lib/i18n'
 import { getTeacherOfferingLectures } from '@/lib/lectures'
 
-export const metadata: Metadata = { title: messages.academics.page.myOfferings }
+export const metadata: Metadata = { title: messages.tab.offering }
 
 type Props = {
   params: Promise<{ id: string }>

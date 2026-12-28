@@ -161,7 +161,7 @@ describe('the page of one exam', () => {
     const html = await page(final)
     expect(html).toContain('نتائج هذا الامتحان غير جاهزة')
     for (const part of [subject.name, s.c.name, messages.exams.type.FINAL, '<article']) expect(html).not.toContain(part)
-    expect(metadata.title).toBe('النتائج الجاهزة')
+    expect(metadata.title).toBe('رسائل العلامة الكاملة')
   })
 
   it('does not exist for a wrong ID, another kind of exam, or a class of another exam (6.5)', async () => {

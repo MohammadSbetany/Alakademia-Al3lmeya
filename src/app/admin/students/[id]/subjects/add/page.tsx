@@ -9,7 +9,7 @@ import { getSingleSubjectPage } from '@/lib/academics'
 import { requireAuth, requireRole } from '@/lib/auth'
 import { fillText, messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.academics.new.addSubject }
+export const metadata: Metadata = { title: messages.tab.addSubjectToStudent }
 
 type Props = {
   params: Promise<{ id: string }>

@@ -53,6 +53,24 @@ export const messages = {
     rememberMe: 'تذكرني',
     submit: 'تسجيل الدخول',
   },
+  // Titles in the browser tab, for the pages that would have the title of their list. All new, for the project owner to review.
+  // Without the name of a person, a class or a subject: the browser keeps them in its history
+  tab: {
+    class: 'الصف',
+    offering: 'المقرر',
+    lecture: 'المحاضرة',
+    exam: 'الامتحان',
+    attempt: 'حل الامتحان',
+    practice: 'حل اختبار تدريبي',
+    practiceResult: 'نتيجة اختبار تدريبي',
+    subjectQuestions: 'أسئلة المادة',
+    subjectBook: 'كتاب المادة',
+    readBook: 'قراءة الكتاب',
+    readFile: 'قراءة ملف الكتاب',
+    bookProblem: 'تعذّر فتح الكتاب',
+    addSubjectToStudent: 'إضافة مادة للطالب',
+    readyExam: 'رسائل العلامة الكاملة',
+  },
   forbidden: {
     title: 'الوصول غير مسموح',
     toDashboard: 'العودة إلى صفحتي الرئيسية',

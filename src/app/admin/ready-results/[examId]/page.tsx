@@ -11,7 +11,7 @@ import { getReadyExam } from '@/lib/ready-results'
 const texts = messages.readyResults
 
 // Not the subject: a title is also in the history of the browser, and an exam that is not ready has no name here (1.7)
-export const metadata: Metadata = { title: texts.title }
+export const metadata: Metadata = { title: messages.tab.readyExam }
 
 type Props = { params: Promise<{ examId: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }
 

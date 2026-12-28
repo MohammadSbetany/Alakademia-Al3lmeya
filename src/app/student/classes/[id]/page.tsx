@@ -13,7 +13,7 @@ import { oneState } from '@/lib/db/one-state'
 import { gradesInClass } from '@/lib/db/queries/student-grades'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.academics.page.myClasses }
+export const metadata: Metadata = { title: messages.tab.class }
 
 type Props = { params: Promise<{ id: string }> }
 

@@ -7,7 +7,7 @@ import { requireAuth, requireRole } from '@/lib/auth'
 import { readerBook } from '@/lib/books'
 import { messages } from '@/lib/i18n'
 
-export const metadata: Metadata = { title: messages.books.read }
+export const metadata: Metadata = { title: messages.tab.readBook }
 
 export default async function BookPage({ params }: { params: Promise<{ editionId: string }> }) {
   const { user } = await requireAuth()

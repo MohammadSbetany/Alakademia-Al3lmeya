@@ -461,6 +461,25 @@ A word in braces, such as `{count}` or `{name}`, is filled in by the site; keep 
 | لم تُحفظ اختياراتك بعد. هل تريد مغادرة الصفحة؟ | Question when leaving a page with unsaved choices |  |
 | انتهت صلاحية الجلسة. سجّل الدخول مرة أخرى | Login page, after the login has ended |  |
 
+### Titles in the tab of the browser
+
+| Text | Where it appears | Correction |
+|---|---|---|
+| الصف | Tab title: class (admin and students) |  |
+| المقرر | Tab title: offering (teachers) |  |
+| المحاضرة | Tab title: lecture (admin and teachers) |  |
+| الامتحان | Tab title: exam (admin and teachers) |  |
+| حل الامتحان | Tab title: running exam (students) |  |
+| حل اختبار تدريبي | Tab title: running practice exam (students) |  |
+| نتيجة اختبار تدريبي | Tab title: result of a practice exam (students) |  |
+| أسئلة المادة | Tab title: question bank of one subject (admin and teachers) |  |
+| كتاب المادة | Tab title: book of one subject (admin) |  |
+| قراءة الكتاب | Tab title: book reader |  |
+| قراءة ملف الكتاب | Tab title: one file of a book, also an old one (admin) |  |
+| تعذّر فتح الكتاب | Tab title: a book that cannot be opened |  |
+| إضافة مادة للطالب | Tab title: adding a subject to one student (admin) |  |
+| رسائل العلامة الكاملة | Tab title: full-marks messages of one exam (admin) |  |
+
 ### Books and reader (teacher and student; the reader also admin)
 
 | Text | Where it appears | Correction |
