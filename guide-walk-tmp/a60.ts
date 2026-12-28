@@ -1,0 +1,47 @@
+import { chromium } from '@playwright/test'
+import { PEOPLE, Reader, visit } from './gw'
+async function attempt(phone: string, id: string, label: string) {
+  const browser = await chromium.launch()
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 }, locale: 'ar', timezoneId: 'Asia/Hebron', extraHTTPHeaders: { 'x-real-ip': '127.0.0.1' } })
+  const page = await context.newPage()
+  const r = new Reader(page, 'student5')
+  await r.goto('/login')
+  await page.getByLabel(/^رقم الهاتف/).fill(phone)
+  await page.getByLabel(/^رقم الهوية/).fill(id)
+  await page.getByRole('button', { name: 'تسجيل الدخول' }).click()
+  await page.waitForLoadState('networkidle').catch(() => {})
+  await page.waitForTimeout(700)
+  const alert = await page.getByRole('alert').allInnerTexts().catch(() => [])
+  console.log(`${label}: ${new URL(page.url()).pathname} | alerts: ${JSON.stringify(alert.filter(Boolean))}`)
+  await r.shot(`a60-login-${label}`, { full: false })
+  await browser.close()
+}
+const huda = PEOPLE.student5
+await visit('admin', async (r) => {
+  await r.click('الحسابات')
+  await r.click('إلغاء التفعيل: هدى ناصر')
+  await r.click('إلغاء التفعيل')
+  await r.page.waitForTimeout(800)
+  const text = await r.main().innerText()
+  const at = text.indexOf('هدى ناصر')
+  console.log(text.slice(0, 120).replace(/\n+/g, ' | ')); console.log(text.slice(at, at + 160).replace(/\n+/g, ' | '))
+})
+await attempt(huda.phone, huda.id, 'inactive')
+// The old session of Huda (student5 state): what does she see?
+await visit('student5', async (r) => { await r.dump('huda with old session', 300) }).catch(() => {})
+await visit('admin', async (r) => {
+  await r.click('الحسابات')
+  await r.click('إعادة التفعيل: هدى ناصر')
+  await r.dump('reactivate', 150)
+  if (await r.page.getByRole('dialog').isVisible().catch(() => false)) await r.click('إعادة التفعيل')
+  await r.page.waitForTimeout(800)
+  await r.click('تعديل: هدى ناصر')
+  await r.dump('edit account', 700)
+  await r.controls(r.main())
+  await r.shot('a60-edit-account')
+  await r.fill('رقم الهاتف', '0599111277')
+  await r.click('حفظ التغييرات')
+  await r.dump('after save', 400)
+})
+await attempt(huda.phone, huda.id, 'old-phone')
+await attempt('0599111277', huda.id, 'new-phone')

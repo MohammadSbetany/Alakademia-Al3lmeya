@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "session",
+      "value": "413b63a24b5ad40f7a28dad0cfd38ea3afdfa0e8ec8e2193e38b6388d6611d9d",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1798559912.940189,
+      "httpOnly": true,
+      "secure": true,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

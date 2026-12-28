@@ -1,0 +1,18 @@
+import { visit } from './gw'
+await visit('teacher', async (r) => {
+  await r.click('بنك الأسئلة'); await r.click('الفقه')
+  await r.click('فتح السؤال: كم عدد فروض الوضوء عند الشافعية؟')
+  await r.controls(r.main())
+  await r.click('إخفاء السؤال')
+  await r.dump('hide dlg', 60)
+  await r.shot('t19-hide-dlg', { full: false })
+  await r.controls(r.page.getByRole('dialog'))
+  await r.click('إخفاء السؤال')
+  await r.page.waitForTimeout(800)
+  await r.dump('after hide', 500)
+  await r.controls(r.main())
+  await r.shot('t19-after-hide')
+  await r.click('العودة إلى بنك الأسئلة')
+  const text = await r.main().innerText()
+  console.log('list has the hidden question: ' + text.includes('فروض الوضوء') + ' | count line: ' + (text.match(/عدد الأسئلة: \d+/) ?? [''])[0])
+})

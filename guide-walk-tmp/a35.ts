@@ -1,0 +1,26 @@
+import { visit } from './gw'
+await visit('admin', async (r) => {
+  await r.click('الصفوف')
+  await r.click('السنة الأولى صباحي')
+  await r.click('المعلمون والطلاب')
+  await r.click('أنس قاسم')
+  await r.click('إدخال علامة من الإدارة: امتحان نهائي').catch(() => r.click('إدخال علامة من الإدارة', { nth: 1 }))
+  await r.dump('admin grade dialog', 40)
+  await r.controls(r.page.getByRole('dialog'))
+  await r.shot('a35-admin-grade-dialog', { full: false })
+  await r.page.getByRole('dialog').getByRole('textbox').first().fill('38')
+  await r.click('حفظ')
+  await r.page.waitForTimeout(1200)
+  await r.dump('after admin grade', 700)
+  await r.click('العودة إلى المقرر')
+  for (const [name, grade] of [['مريم عودة', '30'], ['خالد سلامة', '10']]) {
+    await r.click(name)
+    await r.click('إدخال علامة من الإدارة', { nth: 1 })
+    await r.page.getByRole('dialog').getByRole('textbox').first().fill(grade)
+    await r.click('حفظ')
+    await r.page.waitForTimeout(1200)
+    await r.click('العودة إلى المقرر')
+  }
+  const text = await r.main().innerText()
+  console.log(text.slice(text.indexOf('الطلاب والعلامات'), text.indexOf('الطلاب والعلامات') + 600).replace(/\n+/g, ' | '))
+})

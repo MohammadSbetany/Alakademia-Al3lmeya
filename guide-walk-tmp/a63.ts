@@ -1,0 +1,16 @@
+import { visit } from './gw'
+await visit('admin', async (r) => {
+  await r.click('الكتب')
+  await r.click('الفقه')
+  await r.dump('book page', 900)
+  await r.controls(r.main())
+  await r.shot('a63-book')
+  await r.goto('/')
+  await r.click('تسميع الحزب')
+  console.log('textboxes: ' + JSON.stringify(await r.page.getByRole('textbox', { includeHidden: true }).evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') || one.getAttribute('aria-labelledby') || one.id))))
+  await r.select('الصف', 'السنة الأولى صباحي')
+  await r.click('عرض')
+  await r.dump('recitation class', 1400)
+  await r.controls(r.main())
+  await r.shot('a63-recitation-class')
+})

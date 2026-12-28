@@ -14,6 +14,8 @@ export const PEOPLE = {
   student: { fullName: 'أنس قاسم', phone: '0599111203', id: '731112039' },
   student2: { fullName: 'مريم عودة', phone: '0599111204', id: '731112047' },
   student3: { fullName: 'خالد سلامة', phone: '0599111205', id: '731112054' },
+  student5: { fullName: 'هدى ناصر', phone: '0599111277', id: '731112070' },
+  student4: { fullName: 'سارة حمدان', phone: '0599111206', id: '731112062' },
 } as const
 export type Who = keyof typeof PEOPLE
 

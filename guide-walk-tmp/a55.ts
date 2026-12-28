@@ -1,0 +1,20 @@
+import { visit } from './gw'
+await visit('admin', async (r) => {
+  await r.click('الصفوف'); await r.click('السنة الأولى مسائي')
+  await r.click('تراجع'); await r.click('التراجع عن آخر إجراء')
+  await r.page.waitForTimeout(1200)
+  const text = await r.main().innerText()
+  console.log(text.slice(text.indexOf('هدى ناصر')).replace(/\n+/g, ' | ').slice(0, 300))
+  await r.click('نقل إلى صف آخر')
+  await r.dump('transfer page', 600)
+  await r.controls(r.main())
+  await r.select('الصف الجديد', /السنة الأولى صباحي/)
+  console.log('transfer date default:', await r.page.getByLabel(/تاريخ النقل/).inputValue())
+  await r.click('عرض ما سيتغير')
+  await r.dump('transfer plan', 900)
+  await r.shot('a55-transfer-plan')
+  await r.click('نقل إلى صف آخر')
+  await r.page.waitForTimeout(1500)
+  if (await r.page.getByRole('dialog').isVisible()) { console.log('--- warning:\n' + (await r.page.getByRole('dialog').innerText())); await r.click('متابعة'); await r.page.waitForTimeout(1500) }
+  await r.dump('transferred', 500)
+})
