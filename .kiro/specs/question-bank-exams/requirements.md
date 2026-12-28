@@ -448,7 +448,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 13.3 THE system SHALL provide a page "الامتحانات", linked from the teacher dashboard, with the exams of all offerings in which the teacher has an open assignment, and the same filters by subject, type and state
 
-13.4 THE pages SHALL show for each exam its name, type, subject, classes, state, start, end, duration and number of questions, and what is missing for publishing
+13.4 THE pages SHALL show for each exam its name, type, subject, classes, state, start, end, duration and number of questions, and, in one line, what is missing for publishing; a list SHALL NOT show a row for a start, end or duration that is not set yet
 
 13.5 THE offering page of admin (AS 18.4) and of the teacher (AS 19.3) SHALL show the exams of the offering
 
