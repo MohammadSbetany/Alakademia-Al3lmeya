@@ -115,12 +115,14 @@ const PAGES: Record<string, Row> = {
   'app/admin/students/[id]/attendance/page.tsx': {
     params: ofStudent, query: () => ({ enrollment: enrollmentId }), allowed: ['admin'], unknown: 'not found',
   },
+  'app/teacher/dashboard/page.tsx': { allowed: ANY_TEACHER },
   'app/teacher/lectures/page.tsx': { allowed: ANY_TEACHER },
   'app/teacher/lectures/[id]/page.tsx': { params: ofLecture, allowed: ['teacher'], unknown: F, mistake: F },
   'app/teacher/offerings/[id]/page.tsx': { params: ofOffering, allowed: ['teacher'], unknown: F },
   'app/teacher/offerings/[id]/students/[studentId]/attendance/page.tsx': {
     params: () => ({ id: offeringId, studentId: ids['a student']! }), allowed: ['teacher'], unknown: F,
   },
+  'app/student/dashboard/page.tsx': { allowed: ['a student', 'another student'] },
   'app/student/lectures/page.tsx': { allowed: ['a student', 'another student'] },
   'app/student/attendance/page.tsx': { allowed: ['a student', 'another student'] },
 }
