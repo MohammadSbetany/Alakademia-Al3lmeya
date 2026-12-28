@@ -62,13 +62,14 @@ describe('search (2.5)', () => {
   it.each([
     ['tashkeel in the text', 'النية', 'مَا حُكْمُ النِّيَّةِ'], ['tashkeel in the search', 'النِّيَّة', 'حكم النية'],
     ['Quran spelling', 'الكتب', 'أَسۡمَاءُ ٱلۡكُتُبِ'], ['tatweel', 'كتاب', 'كتـــاب'], ['hamza', 'الإجابة', 'الاجابة'], ['madda', 'اية', 'آية'],
+    ['ه in place of ة', 'الصلاه', 'حكم الصلاة'], ['ي in place of ى', 'الي', 'إلى'], ['ئ and ؤ', 'سوال رايد', 'سؤال رائد'],
     ['Arabic digits', '12', 'الآية ١٢'], ['Latin digits', '١٢', 'الآية 12'], ['Persian digits', '۱۲', 'الآية 12'],
     ['words in another order and extra spaces', '  النية   حكم ', 'ما حكم النية؟'], ['an option', 'مكروهة', 'ما'], ['Latin letters', 'ABC', 'abc'],
   ])('%s', (_, query, text) => expect(finds(query, text)).toBe(true))
   it('does not find other words', () => expect(finds('حكم الزكاة', 'ما حكم النية؟')).toBe(false))
   it('has no word for an empty search, no word twice, and at most 10', () => {
     for (const query of ['', '  ', '\u200f', 'ـــ']) expect(searchWords(query)).toEqual([])
-    expect(searchWords('النية النيّة')).toEqual(['النية'])
+    expect(searchWords('النية النيّة النيه')).toEqual(['النيه'])
     expect(searchWords(Array.from({ length: 30 }, (_, i) => `w${i}`).join(' '))).toHaveLength(10)
   })
   it('keeps % and _ as normal characters', () => expect(looseText('100% a_b')).toBe('100% a_b'))

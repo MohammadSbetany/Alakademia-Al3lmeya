@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/Input'
 import { useFocusBack } from '@/components/ui/use-focus-back'
 import type { RefusedStudent } from '@/lib/academics'
 import type { MakeupStudent } from '@/lib/exams'
+import { isFound } from '@/lib/arabic'
 import { fillText, getMessage, messages } from '@/lib/i18n'
 import { PeriodFields, type Period } from './PeriodFields'
 
@@ -43,7 +44,7 @@ export function GiveMakeups({ examId, students }: { examId: string; students: Ma
     back()
     setOpen(false)
   }
-  const found = students.filter((student) => student.name.includes(search.trim()))
+  const found = students.filter((student) => isFound(student.name, search))
   const nameOf = (id: string) => students.find((student) => student.id === id)?.name
 
   function submit(event: FormEvent) {

@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { useSafeRefresh } from '@/components/ui/use-safe-refresh'
+import { compareArabic, isFound } from '@/lib/arabic'
 import type { ActivitiesRow } from '@/lib/db/queries/grade-pages'
 import { readNumber } from '@/lib/grades'
 import type { ActivitiesSaved } from '@/lib/grades/activities'
@@ -108,9 +109,9 @@ export function ActivitiesForm({ offeringId, percentage, rows }: Props) {
   const without = rows.filter((row) => savedOf(row) === '').length
   // By what is saved, so a row does not leave the list while its grade is typed
   const shown = rows.filter(
-    (row) => row.name.includes(name.trim()) && (!className || row.className === className) && (!withoutOnly || savedOf(row) === '')
+    (row) => isFound(row.name, name) && (!className || row.className === className) && (!withoutOnly || savedOf(row) === '')
   )
-  const classes = [...new Set(rows.map((row) => row.className))].sort((a, b) => a.localeCompare(b, 'ar'))
+  const classes = [...new Set(rows.map((row) => row.className))].sort(compareArabic)
   const { notice } = form
   const conflicts = new Map(notice?.kind === 'conflict' ? notice.conflicts.map((c) => [c.id, c.value]) : [])
   const savedNow = (value: string) =>

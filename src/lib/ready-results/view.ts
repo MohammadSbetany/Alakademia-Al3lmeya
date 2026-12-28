@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { Prisma } from '@/generated/prisma/client'
 import type { Semester } from '@/generated/prisma/enums'
+import { compareArabic } from '@/lib/arabic'
 import { changeInput, hebronDay, yearName, type ClassSummary } from '@/lib/academics'
 import { oneState } from '@/lib/db/one-state'
 import { loadFacts } from '@/lib/db/queries/grade-facts'
@@ -41,7 +42,6 @@ export type ExamView = {
 }
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('base64url').slice(0, 22)
-const arabic = new Intl.Collator('ar')
 const latest = (moments: (Date | null | undefined)[]) =>
   moments.reduce<Date | null>((last, at) => (at && (!last || at > last) ? at : last), null)
 const summary = (c: ReadyClass): ClassSummary =>
@@ -57,7 +57,7 @@ async function viewsOf(tx: Tx, exams: ReadyExam[], classId: string | null, now: 
   const classes = await findReadyClasses(tx, offeringIds)
   // 2.9. The ID only keeps the order of two students with the same name
   const students = (await findReadyStudents(tx, offeringIds, classId))
-    .sort((a, b) => arabic.compare(a.name, b.name) || (a.enrollmentId < b.enrollmentId ? -1 : 1))
+    .sort((a, b) => compareArabic(a.name, b.name) || (a.enrollmentId < b.enrollmentId ? -1 : 1))
   const enrollmentIds = students.map((student) => student.enrollmentId)
   const facts = new Map((await loadFacts(tx, enrollmentIds, now)).map((fact) => [fact.id, fact]))
   const changes = await lastGradeChanges(tx, examIds, enrollmentIds)

@@ -82,7 +82,7 @@ It builds on `foundation-auth` (sessions, permission checks, audit log, confirma
 
 2.4 THE bank SHALL show for each question the text, the four options, the correct answer, the difficulty and the word "مخفي" if it is hidden, newest first, in pages of 20
 
-2.5 THE search SHALL find words in the text and options, and ignore tashkeel, tatweel, extra spaces, the forms of hamza (أ إ آ ا), and the difference between 0123 and ٠١٢٣
+2.5 THE search SHALL find words in the text and options, and ignore tashkeel, tatweel, extra spaces, the forms of hamza (أ إ آ ا, also ؤ as و and ئ as ي), the difference between ى and ي and between ة and ه, and the difference between 0123 and ٠١٢٣
 
 2.6 THE bank SHALL offer filters by difficulty, visible or hidden, used or not used in an exam that the user may open, and "أسئلة أضفتها"
 

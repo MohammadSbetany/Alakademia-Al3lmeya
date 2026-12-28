@@ -1,3 +1,4 @@
+import { compareArabic } from '@/lib/arabic'
 import { DONE, fail, recordChange, runChange, stopFor, type Change, type Confirmed, type Op, type Outcome } from '@/lib/academics/change'
 import { groupWarnings, type Warning, type WarningGroup } from '@/lib/academics/warnings'
 import * as rows from '@/lib/db/queries/grade-changes'
@@ -250,7 +251,7 @@ function releaseWarnings(chosen: EnrollmentFact[], facts: EnrollmentFact[]): War
       warnings.push({ code: p.exam.published ? 'W48' : 'W56', params: { exam: partName(p), subject: o.subject } })
     }
     // Two offerings can have the same subject. Then their classes tell which one it is
-    const classes = [...new Set(students.map((e) => e.className))].sort().join(messages.ui.listSeparator)
+    const classes = [...new Set(students.map((e) => e.className))].sort(compareArabic).join(messages.ui.listSeparator)
     const isAlone = offerings.every((x) => x === o || x.subject !== o.subject)
     return groupWarnings({ id: o.id, name: isAlone ? o.subject : `${o.subject} (${classes})` }, warnings)
   })

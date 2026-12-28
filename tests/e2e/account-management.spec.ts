@@ -173,6 +173,21 @@ test('search by name and phone number, and the filters of role and status', asyn
   await expect(row(page, teacher)).toBeVisible()
 })
 
+test('the search finds a name in every spelling', async ({ page }) => {
+  const [first, second] = [person(13), person(14)]
+  const code = first.fullName.match(/\d+$/)![0]
+  first.fullName = `أحمد مُصطفى عطيّة ${code}`
+  second.fullName = `احمد مصطفي عطيه ${code}`
+  for (const who of [first, second]) await insertAccount(who)
+  await logIn(page, ADMIN)
+  await page.goto('/admin/accounts')
+  for (const spelling of ['احمد مصطفي عطيه', 'أحمد مصطفى عطية', 'أحـمد مُصطفي عطيه']) {
+    await search(page, { search: `${spelling} ${code}` })
+    await expect(names(page)).toHaveText([second.fullName, first.fullName])
+    await expect(page).toHaveURL('/admin/accounts')
+  }
+})
+
 test('20 accounts on a page, with the previous, next and numbered pages', async ({ page }) => {
   const people = Array.from({ length: 21 }, (_, index) => person(20 + index))
   for (const who of people) await insertAccount(who)

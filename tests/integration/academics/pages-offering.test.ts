@@ -101,6 +101,8 @@ describe('the page of an offering', () => {
 
   it('searches teachers by name or phone, and keeps the text out of the address', async () => {
     await assign('فلان', '2025-01-10', '2025-02-10')
+    await assign('إيمان', '2025-01-10', '2025-02-10')
+    expect((await getOfferingPage(offering, 'ايمان'))!.choices.map((c) => c.name)).toEqual(['إيمان'])
     await logInAs('ADMIN')
     const url = await redirectOf(() => searchTeachersAction(searchForm({ search: 'فلان' })))
     expect(url).toBe(`/admin/offerings/${offering}`)

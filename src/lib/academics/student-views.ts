@@ -1,4 +1,5 @@
 import type { RecitationResult, YearResult } from '@/generated/prisma/client'
+import { compareArabic } from '@/lib/arabic'
 import * as lists from '@/lib/db/queries/academic-lists'
 import { loadClasses, loadStudents } from '@/lib/db/queries/academic-state'
 import { db } from '@/lib/db'
@@ -60,7 +61,7 @@ export async function getAddStudentsPage(classId: string, query: Record<string, 
         semester: offering.semester,
         ended: semesterEnded(offering, today),
       }))
-      .sort((a, b) => a.semester.localeCompare(b.semester) || a.subject.localeCompare(b.subject, 'ar')),
+      .sort((a, b) => a.semester.localeCompare(b.semester) || compareArabic(a.subject, b.subject)),
     students: page.rows.map(
       (s): FoundStudent => ({
         id: s.id,
@@ -155,9 +156,8 @@ export type ClassStudent = {
 /** 18.3 and 18.7: by name in Arabic order, 20 per page */
 export async function getClassStudents(classId: string, query: Record<string, unknown>, search: string) {
   classId = classId.toLowerCase()
-  const collator = new Intl.Collator('ar')
   const people = isId(classId) ? await lists.findClassPeople(db, classId, search) : []
-  people.sort((a, b) => collator.compare(a.fullName, b.fullName) || a.id.localeCompare(b.id))
+  people.sort((a, b) => compareArabic(a.fullName, b.fullName) || a.id.localeCompare(b.id))
   const pages = Math.max(1, Math.ceil(people.length / PAGE_SIZE))
   const page = Math.min(pageNumber.parse(query.page), pages)
   const shown = people.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
@@ -259,8 +259,7 @@ export async function getResultsPage(classId: string, query: Record<string, unkn
   const today = hebronDay(new Date())
   const people = await lists.findClassPeople(db, classId, '')
   const states = await loadStudents(db, people.map((p) => p.id))
-  const collator = new Intl.Collator('ar')
-  people.sort((a, b) => collator.compare(a.fullName, b.fullName) || a.id.localeCompare(b.id))
+  people.sort((a, b) => compareArabic(a.fullName, b.fullName) || a.id.localeCompare(b.id))
 
   const all = people.flatMap((person) => {
     const student = states.get(person.id)!
@@ -520,7 +519,7 @@ export async function getSingleSubjectPage(studentId: string, query: Record<stri
         ]
       })
     )
-    .sort((a, b) => a.subject.localeCompare(b.subject, 'ar') || a.semester.localeCompare(b.semester))
+    .sort((a, b) => compareArabic(a.subject, b.subject) || a.semester.localeCompare(b.semester))
 
   return {
     student: { id: account.id, name: account.fullName },
@@ -654,7 +653,7 @@ export async function getPlacementPage(studentId: string, query: Record<string, 
     subjects: inTarget
       .filter((o) => !has.has(o.id) && !takenSubjects.has(o.subjectId))
       .map((o) => ({ offeringId: o.id, subject: o.subject, semester: o.semester, ended: semesterEnded(o, today) }))
-      .sort((a, b) => a.semester.localeCompare(b.semester) || a.subject.localeCompare(b.subject, 'ar')),
+      .sort((a, b) => a.semester.localeCompare(b.semester) || compareArabic(a.subject, b.subject)),
     taken: [...takenSubjects]
       .map(([subjectId, subject]) => ({
         subjectId,
@@ -679,7 +678,7 @@ export async function getPlacementPage(studentId: string, query: Record<string, 
             ),
         ].sort((a, b) => a.semester.localeCompare(b.semester)),
       }))
-      .sort((a, b) => a.subject.localeCompare(b.subject, 'ar')),
+      .sort((a, b) => compareArabic(a.subject, b.subject)),
   }
   return { student, waiting: { ...waiting, plan } }
 }
