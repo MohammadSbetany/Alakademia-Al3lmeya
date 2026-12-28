@@ -117,6 +117,13 @@ describe('the search', () => {
     expect(await find(search)).toEqual([name])
   })
 
+  it('finds a phone number of another country, whole or a part of it', async () => {
+    await add('زيد عمان', {}, '+962797778888')
+    for (const search of ['+962797778888', '+962 79 777', '٧٩٧٧٧٨٨', '+962-797-778-888']) {
+      expect(await find(search), search).toEqual(['زيد عمان'])
+    }
+  })
+
   it.each(['%', '_', '\\', "' OR 1=1 --", '%%', 'رقم_1', '-', '+'])('reads %s as plain text', async (search) => {
     const found = await find(search)
     expect(found.every((name) => name.includes(search))).toBe(true)

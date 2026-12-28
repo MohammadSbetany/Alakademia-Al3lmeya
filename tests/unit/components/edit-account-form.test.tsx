@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { editAccount } from '@/app/actions/account-management'
 import { EditAccountForm } from '@/components/accounts/EditAccountForm'
 import { messages } from '@/lib/i18n'
@@ -15,6 +15,11 @@ const account = { id: 'the-id', fullName: 'مريم أحمد', phoneNumber: '059
 const input = (name: string) => document.querySelector(`input[name="${name}"]`) as HTMLInputElement
 const submit = () => fireEvent.click(screen.getByRole('button', { name: texts.edit.submit }))
 
+beforeAll(() => {
+  // jsdom has no dialogs
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
+})
 afterEach(cleanup)
 
 it('sends the changes, keeps them after an error, and empties the new ID number after saving', async () => {
@@ -55,4 +60,21 @@ it('accepts an empty new ID number, but not a wrong one', async () => {
   fireEvent.change(input('idNumber'), { target: { value: '' } })
   submit()
   await waitFor(() => expect(editAccount).toHaveBeenCalledOnce())
+})
+
+it('sends the same changes with the confirmation after a warning', async () => {
+  const fingerprint = 'a'.repeat(64)
+  const warnings = [{ student: null, fingerprint, warnings: [{ code: 'W58' as const, params: {} }] }]
+  vi.mocked(editAccount).mockReset().mockResolvedValueOnce({ success: false, warnings }).mockResolvedValueOnce({ success: true, data: null })
+  render(<EditAccountForm account={account} />)
+  fireEvent.change(input('idNumber'), { target: { value: 'KB7654321' } })
+  submit()
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog.textContent).toContain(messages.warning.W58)
+  expect(dialog.textContent).not.toMatch(/7654321/)
+  fireEvent.click(screen.getByRole('button', { name: messages.warning.continue }))
+  await screen.findByText(texts.edit.saved)
+  const [first, second] = vi.mocked(editAccount).mock.calls.map(([, form]) => Object.fromEntries(form))
+  expect(second).toEqual({ ...first, confirmed: fingerprint })
+  expect(input('idNumber').value).toBe('')
 })

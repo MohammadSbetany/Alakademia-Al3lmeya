@@ -4,14 +4,18 @@ import { refresh } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
+import { changeInput } from '@/lib/academics/input'
 import * as accounts from '@/lib/accounts'
-import type { AccountError, AccountResult, ActingAdmin, CreatedAccount } from '@/lib/accounts'
+import type { AccountError, AccountResult, ActingAdmin, CreatedAccount, SaveResult } from '@/lib/accounts'
 import { readSessionCookie, requireAuth, requireRole } from '@/lib/auth'
 import { asForm } from '@/lib/http/as-form'
 import { getTrustedIpAddress, logUnexpectedError } from '@/lib/security'
 
 // A field that is missing, or that is a file, counts as empty
 const text = z.string().catch('')
+
+/** The warnings that admin confirmed. Anything else counts as none, and the warnings come again */
+const confirmedOf = (form: FormData): string[] => changeInput.confirmed.catch([]).parse(form.getAll('confirmed'))
 
 const STALE: AccountError = { success: false, error: 'account.staleData' }
 
@@ -30,15 +34,15 @@ export async function searchAccounts(raw: FormData): Promise<void> {
 const newAccountForm = z.object({ fullName: text, phoneNumber: text, idNumber: text, role: text })
 
 export async function createAccount(
-  _previous: AccountResult<CreatedAccount> | null,
+  _previous: SaveResult<CreatedAccount> | null,
   raw: FormData
-): Promise<AccountResult<CreatedAccount>> {
+): Promise<SaveResult<CreatedAccount>> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
   const form = asForm(raw)
 
   const input = newAccountForm.parse(Object.fromEntries(form))
-  return run('Creating an account failed:', user.id, (admin) => accounts.createAccount(admin, input))
+  return run('Creating an account failed:', user.id, (admin) => accounts.createAccount(admin, input, confirmedOf(form)))
 }
 
 // The ID comes from a hidden field, so it is checked like everything else from the browser
@@ -53,16 +57,18 @@ const editForm = z.object({
 })
 
 export async function editAccount(
-  _previous: AccountResult<null> | null,
+  _previous: SaveResult<null> | null,
   raw: FormData
-): Promise<AccountResult<null>> {
+): Promise<SaveResult<null>> {
   const { user } = await requireAuth()
   requireRole(user, ['ADMIN'])
   const form = asForm(raw)
 
   const input = editForm.safeParse(Object.fromEntries(form))
   if (!input.success) return STALE
-  return run('Editing an account failed:', user.id, (admin) => accounts.editAccount(admin, input.data))
+  return run('Editing an account failed:', user.id, (admin) =>
+    accounts.editAccount(admin, input.data, confirmedOf(form))
+  )
 }
 
 export async function deactivateAccount(accountId: string): Promise<AccountResult<null>> {
@@ -84,11 +90,11 @@ export async function reactivateAccount(accountId: string): Promise<AccountResul
 }
 
 // When the database fails or is too slow, nothing is saved, and the page stays usable
-async function run<T>(
+async function run<R extends SaveResult<unknown>>(
   what: string,
   adminId: string,
-  change: (admin: ActingAdmin) => Promise<AccountResult<T>>
-): Promise<AccountResult<T>> {
+  change: (admin: ActingAdmin) => Promise<R>
+): Promise<R | AccountError> {
   const ipAddress = getTrustedIpAddress(await headers())
   const sessionToken = await readSessionCookie()
   try {

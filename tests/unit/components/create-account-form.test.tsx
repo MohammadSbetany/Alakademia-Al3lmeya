@@ -23,6 +23,9 @@ function fill(typed = GOOD) {
 }
 
 beforeEach(() => {
+  // jsdom has no dialogs
+  HTMLDialogElement.prototype.showModal = function () { this.open = true }
+  HTMLDialogElement.prototype.close = function () { this.open = false }
   vi.mocked(createAccount).mockReset()
   render(<CreateAccountForm />)
 })
@@ -65,6 +68,37 @@ describe('the create account form', () => {
     fireEvent.click(button(texts.create.title))
     await waitFor(() => expect(alerts()).toEqual([messages.auth.busy]))
     await waitFor(() => expect(values()).toEqual(GOOD))
+  })
+
+  it('shows the warnings in one dialog, and sends the same values again with the confirmation', async () => {
+    const groups = [{
+      student: null, fingerprint: 'f'.repeat(64),
+      warnings: [{ code: 'W57' as const, params: {} }, { code: 'W58' as const, params: {} }],
+    }]
+    vi.mocked(createAccount).mockImplementation(async () => ({ success: false, warnings: groups }))
+    const typed = ['مريم أحمد', '+٩٦٢ 79 123 4567', 'kb 7654321', 'STUDENT']
+    fill(typed)
+    fireEvent.click(button(texts.create.title))
+    const dialog = await screen.findByRole('dialog')
+    for (const text of [messages.warning.W57, messages.warning.W58, texts.savedPhone]) expect(dialog.textContent).toContain(text)
+    // The phone number as the person must type it at the login. Never the ID number
+    expect(dialog.textContent).toContain('+962791234567')
+    expect(dialog.textContent).not.toMatch(/7654321/)
+
+    fireEvent.click(button(messages.ui.cancel))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(createAccount).toHaveBeenCalledOnce()
+    expect(values()).toEqual(typed)
+
+    fireEvent.click(button(texts.create.title))
+    await screen.findByRole('dialog')
+    vi.mocked(createAccount).mockResolvedValue({ success: true, data: { fullName: typed[0] } })
+    fireEvent.click(button(messages.warning.continue))
+    await screen.findByText(`${texts.create.done} ${typed[0]}`)
+    const forms = vi.mocked(createAccount).mock.calls.map(([, form]) => form)
+    const [fullName, phoneNumber, idNumber, role] = typed
+    expect(forms.map((form) => form.getAll('confirmed'))).toEqual([[], [], [groups[0].fingerprint]])
+    expect(Object.fromEntries(forms[2])).toEqual({ fullName, phoneNumber, idNumber, role, confirmed: groups[0].fingerprint })
   })
 
   it('says in place of the form that the user can log in, without the numbers, and then gives an empty form', async () => {
