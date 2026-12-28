@@ -1,5 +1,7 @@
-// Opens every page of the three roles: node pages.ts [filter]. Median of 3 after one warm-up
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+// Opens every page of the three roles: node pages.ts [filter]. For each: the work of its queries, the time and the size
+import { appendFileSync, readFileSync, truncateSync, writeFileSync } from 'node:fs'
+import { loadavg } from 'node:os'
+import pg from 'pg'
 import { db } from '@/lib/db'
 const who = JSON.parse(readFileSync(new URL('./who.json', import.meta.url), 'utf8'))
 const base = `http://127.0.0.1:${process.env.PORT ?? 3225}`
@@ -46,28 +48,67 @@ const lists: Record<string, string[]> = {
 }
 writeFileSync(new URL('./urls.json', import.meta.url), JSON.stringify(lists))
 const only = process.argv[2]
-const out: any[] = []
 const outFile = new URL(`./pages-${process.env.NAME ?? 'x'}.ndjson`, import.meta.url)
-let left = 100
-for (const [role, paths] of Object.entries(lists)) for (const path of paths) {
-  if (only && !`${role} ${path}`.includes(only)) continue
-  const cookie = `session=${who[role].token}`
-  const times: number[] = []
-  let text = '', status = 0
-  for (let i = 0; i < 4; i++) {
-    if (--left < 0) { await new Promise((r) => setTimeout(r, 10_500)); left = 100 }
-    const t = performance.now()
-    const r = await fetch(base + path, { headers: { cookie, 'x-real-ip': '10.9.9.9' }, redirect: 'manual' })
-    text = await r.text(); status = r.status
-    if (i > 0) times.push(performance.now() - t)
+const log = new URL('./queries.ndjson', import.meta.url)
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
+await client.connect()
+await client.query("SET statement_timeout = '120s'")
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+/** The work of one query: rows read from tables and indexes, blocks, blocks on disk, big tables read from start to end */
+async function work({ text, values }: { text: string; values: unknown[] }) {
+  if (!/^\s*(SELECT|WITH)\b/i.test(text) || /FOR (NO KEY )?UPDATE|FOR SHARE|\bINSERT INTO|pg_advisory/i.test(text)) return null
+  await client.query('BEGIN READ ONLY')
+  try {
+    const { rows: [row] } = await client.query({ text: `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) ${text}`, values })
+    const [plan] = row['QUERY PLAN']
+    let read = 0
+    const seq: string[] = []
+    const visit = (node: any) => {
+      if (node['Relation Name']) {
+        const n = ((node['Actual Rows'] ?? 0) + (node['Rows Removed by Filter'] ?? 0) + (node['Rows Removed by Index Recheck'] ?? 0)) * (node['Actual Loops'] ?? 1)
+        read += n
+        if (node['Node Type'].includes('Seq Scan') && n >= 3000) seq.push(`${node['Relation Name']}:${Math.round(n)}`)
+      }
+      for (const child of node.Plans ?? []) visit(child)
+    }
+    visit(plan.Plan)
+    const p = plan.Plan
+    return { ms: Math.round(plan['Execution Time'] + plan['Planning Time']), read: Math.round(read), returned: p['Actual Rows'] as number,
+      blocks: p['Shared Hit Blocks'] + p['Shared Read Blocks'], temp: p['Temp Written Blocks'], seq, text: text.replace(/\s+/g, ' ').trim().slice(0, 110) }
+  } catch (error) {
+    return { ms: 0, read: 0, returned: 0, blocks: 0, temp: 0, seq: [`ERROR ${(error as Error).message}`], text: text.slice(0, 110) }
+  } finally {
+    await client.query('ROLLBACK')
   }
-  times.sort((a, b) => a - b)
-  const count = (re: RegExp) => (text.match(re) ?? []).length
-  const selects = [...text.matchAll(/<select[\s\S]*?<\/select>/g)].map((m) => (m[0].match(/<option/g) ?? []).length)
-  const flight = [...text.matchAll(/<script nonce="[^"]*">self\.__next_f\.push[\s\S]*?<\/script>/g)].reduce((n, m) => n + m[0].length, 0)
-  const row = { role, path: path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, (m) => m.slice(0, 4)), status, ms: Math.round(times[0]), max: Math.round(times[2]), kB: Math.round(Buffer.byteLength(text) / 1000), dataKB: Math.round(flight / 1000), li: count(/<li\b/g), tr: count(/<tr\b/g), selects: selects.join(','), inputs: count(/<input\b/g), failed: text.includes('data-dgst') || text.includes('$RX(') }
-  out.push(row); appendFileSync(outFile, JSON.stringify(row) + '\n')
 }
 
-if (!only) writeFileSync(new URL(`./pages-${process.env.NAME ?? 'before'}.json`, import.meta.url), JSON.stringify(out, null, 1))
+for (const [role, paths] of Object.entries(lists)) for (const path of paths) {
+  if (only && !`${role} ${path}`.includes(only)) continue
+  let text = '', status = 0, ms = Infinity
+  for (let i = 0; i < 2; i++) {
+    await wait(150)
+    truncateSync(log)
+    const t = performance.now()
+    const r = await fetch(base + path, { headers: { cookie: `session=${who[role]!.token}`, 'x-real-ip': '10.9.9.9' }, redirect: 'manual' })
+    text = await r.text(); status = r.status
+    ms = Math.min(ms, performance.now() - t)
+  }
+  await wait(150)
+  const lines = readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter(({ text }) => /^\s*(SELECT|WITH)\b/i.test(text))
+  const works = []
+  for (const line of lines) { const w = await work(line); if (w) works.push(w) }
+  const sum = (key: 'ms' | 'read' | 'returned' | 'blocks' | 'temp') => works.reduce((n, w) => n + w[key], 0)
+  const count = (re: RegExp) => (text.match(re) ?? []).length
+  const selects = [...text.matchAll(/<select[\s\S]*?<\/select>/g)].map((m) => (m[0].match(/<option/g) ?? []).length)
+  const row = {
+    role, path: path.replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, (m) => m.slice(0, 4)), status, ms: Math.round(ms), load: Math.round(loadavg()[0]!),
+    queries: lines.length, sqlMs: sum('ms'), read: sum('read'), returned: sum('returned'), blocks: sum('blocks'), temp: sum('temp'),
+    kB: Math.round(Buffer.byteLength(text) / 1000), li: count(/<li\b/g), tr: count(/<tr\b/g), selects: selects.join(','),
+    failed: text.includes('data-dgst') || text.includes('$RX('), seq: [...new Set(works.flatMap((w) => w.seq))],
+    worst: works.sort((a, b) => b.blocks - a.blocks).slice(0, 3),
+  }
+  appendFileSync(outFile, JSON.stringify(row) + '\n')
+}
+await client.end()
 await db.$disconnect()
